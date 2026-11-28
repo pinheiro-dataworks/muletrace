@@ -2,8 +2,7 @@
 #   PREFIX="<sub_claim_prefix>"   # gh api repos/<owner>/<repo>/actions/oidc/customization/sub
 #   aws cloudformation deploy --template-file infra/bootstrap/github-oidc-role.yaml \
 #     --stack-name muletrace-github-oidc --capabilities CAPABILITY_NAMED_IAM \
-#     --parameter-overrides DevSubject="$PREFIX:environment:dev" \
-#                           ProductionSubject="$PREFIX:environment:production" \
+#     --parameter-overrides ProductionSubject="$PREFIX:environment:production" \
 #                           EvalsSubject="$PREFIX:environment:evals"
 #
 # EvalsSubject is optional: when it is set, a second role lets the copilot evaluation workflow
@@ -17,9 +16,6 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: GitHub OIDC provider and the MuleTrace deployment role (no long-lived keys).
 
 Parameters:
-  DevSubject:
-    Type: String
-    Description: Exact `sub` claim for the dev environment.
   ProductionSubject:
     Type: String
     Description: Exact `sub` claim for the production environment.
@@ -56,9 +52,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub:
-                  - !Ref DevSubject
-                  - !Ref ProductionSubject
+                token.actions.githubusercontent.com:sub: !Ref ProductionSubject
       Policies:
         - PolicyName: assume-cdk-bootstrap-roles
           PolicyDocument:

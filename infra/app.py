@@ -4,7 +4,7 @@ Context values (``cdk.json`` or ``-c key=value``):
 
 * ``alert_email`` — where budget, anomaly and pipeline alerts go (required for cost guards);
 * ``deployment_role_name`` — the GitHub OIDC deployment role the US$20 budget action restricts;
-* ``env_name`` — ``dev`` or ``prod``, used in tags.
+* ``env_name`` — ``dev`` for local synths, ``production`` from the deploy workflow; used in tags.
 """
 
 from __future__ import annotations

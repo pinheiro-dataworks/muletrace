@@ -13,7 +13,7 @@ analysis would have to be redone before any real data came near it.
 | Online features | DynamoDB table | The batch job writes; the scorer and the replay consumer read |
 | Scores | HTTP API with IAM (SigV4) authorisation, throttled to 5 requests per second, burst 10 | AWS principals in the account that are granted `execute-api:Invoke` |
 | Case files | Returned by the copilot Lambda; not stored | Principals allowed to invoke that function |
-| Deployment rights | GitHub OIDC role, restricted to this repository's `dev` and `production` environments | The `deploy` workflow, after a reviewer approves `production` |
+| Deployment rights | GitHub OIDC role, restricted to this repository's `production` environment | The `deploy` workflow, after a reviewer approves `production` |
 
 Untrusted inputs: transfer descriptions (written by customers in the Pix layer's simulation),
 anything a language model returns, and every third-party package and action the build uses.
