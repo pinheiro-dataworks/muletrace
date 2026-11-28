@@ -24,6 +24,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The runbook's account setup matches the AWS Free plan: an IAM user with MFA instead of IAM
   Identity Center, Bedrock's automatic model access, the `evals` environment and its variables,
   and `aws login` for the command line.
+- The runbook lists the service quotas a new account must raise before the first deployment
+  (Lambda concurrent executions, SageMaker Spot training) and reads the guardrail ID from the
+  `MuleTrace-Agents` outputs.
 
 ### Fixed
 

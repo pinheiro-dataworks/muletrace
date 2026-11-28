@@ -31,13 +31,25 @@ the account owner's credentials; nothing in this repository has been deployed by
    if step 5 created the evaluation role. Set the repository variables `AWS_DEPLOY_ROLE_ARN` and
    `ALERT_EMAIL`; for the evaluation, also `AWS_EVAL_ROLE_ARN` (both role ARNs are outputs of the
    step 5 stack) and, after the first deployment, `BEDROCK_GUARDRAIL_ID`
-   (`aws bedrock list-guardrails`).
+   (output `GuardrailId` of `MuleTrace-Agents`).
 7. **Command line on the laptop.** Install AWS CLI 2.32 or later, run `aws login` (it signs in
    with the IAM user's console credentials, no access keys) and check the identity with
    `aws sts get-caller-identity`. The CDK needs Node.js; the container images need Docker.
 8. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
    US$20 deny action, daily anomaly e-mails). Its budget action restricts the deployment role, so
    deploy step 5 first. Confirm the SNS and budget e-mails after the first deployment.
+9. **Service quotas.** New accounts start below the default quotas, and requesting an increase
+   is free. Request both in Service Quotas (us-east-1) before the first deployment:
+   - Lambda **Concurrent executions** (`L-B99A9384`): a new account may start at 10. MuleTrace
+     reserves 9 (scorer 5, copilot 2, daily pipeline 1, drift check 1), and Lambda keeps at least
+     10 unreserved, so the stacks need 19 or more; request the default, 1,000. Below that,
+     `MuleTrace-Serving` fails with "decreases account's UnreservedConcurrentExecution below its
+     minimum value of [10]" and rolls back.
+   - SageMaker **ml.m5.xlarge for spot training job usage** (`L-4CEE6BA6`): starts at 0; request
+     1 or more. Only the training job needs it.
+
+   Check the requests with
+   `aws service-quotas list-requested-service-quota-change-history --service-code <lambda|sagemaker>`.
 
 ## 2. Deploy
 
