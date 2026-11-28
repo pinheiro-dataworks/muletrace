@@ -27,6 +27,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `cdk deploy` can build the container images: `.dockerignore` now lets the Dockerfiles into
+  the build context that CDK stages, and an infrastructure test checks every staged image asset.
 - The OIDC bootstrap command no longer drops `EvalsSubject`, and its example subjects use
   GitHub's immutable claim format.
 - The Pages workflow can check out the repository again: its job-level permissions now
