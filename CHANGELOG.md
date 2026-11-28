@@ -17,6 +17,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The README and the demo notes link the live case explorer on GitHub Pages.
+- The `deploy` workflow targets one environment: it waits for approval on `production` and
+  deploys every stack once, instead of deploying the same stacks to `dev` and then again to
+  `production` in the same account. The OIDC deployment role trusts only `production`, and the
+  bootstrap template drops its `DevSubject` parameter.
 - The runbook's account setup matches the AWS Free plan: an IAM user with MFA instead of IAM
   Identity Center, Bedrock's automatic model access, the `evals` environment and its variables,
   and `aws login` for the command line.
