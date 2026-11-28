@@ -30,6 +30,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The daily pipeline's two Lambda functions use 3,008 MB instead of 6,144 MB: new AWS accounts
+  reject larger functions, which rolled back `MuleTrace-Pipeline` on its first deployment. An
+  infrastructure test keeps every function within that ceiling.
 - `cdk deploy` can build the container images: `.dockerignore` now lets the Dockerfiles into
   the build context that CDK stages, and an infrastructure test checks every staged image asset.
 - The OIDC bootstrap command no longer drops `EvalsSubject`, and its example subjects use
