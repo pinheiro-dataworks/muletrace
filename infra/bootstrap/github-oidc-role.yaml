@@ -1,15 +1,18 @@
 # One-time bootstrap, deployed by the account owner from CloudShell:
+#   PREFIX="<sub_claim_prefix>"   # gh api repos/<owner>/<repo>/actions/oidc/customization/sub
 #   aws cloudformation deploy --template-file infra/bootstrap/github-oidc-role.yaml \
 #     --stack-name muletrace-github-oidc --capabilities CAPABILITY_NAMED_IAM \
-#     --parameter-overrides DevSubject="repo:<owner>/<repo>:environment:dev" \
-#                           ProductionSubject="repo:<owner>/<repo>:environment:production" #                           EvalsSubject="repo:<owner>/<repo>:environment:evals"
+#     --parameter-overrides DevSubject="$PREFIX:environment:dev" \
+#                           ProductionSubject="$PREFIX:environment:production" \
+#                           EvalsSubject="$PREFIX:environment:evals"
 #
 # EvalsSubject is optional: when it is set, a second role lets the copilot evaluation workflow
-# call the Nova models on Bedrock, and nothing else.
+# call the Nova models on Bedrock, and nothing else. Leave the line out to skip that role.
 #
-# The subjects must match the `sub` claim GitHub issues for this repository's tokens. Check the
-# claim format in GitHub's OIDC documentation before deploying: tokens from pull requests and
-# forks must never match.
+# The subjects must match the `sub` claim GitHub issues for this repository's tokens. Repositories
+# created after 15 July 2026 use GitHub's immutable format, which carries the owner and repository
+# IDs (repo:<owner>@<owner-id>/<repo>@<repo-id>); the API call above returns the exact prefix.
+# Tokens from pull requests and forks must never match.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: GitHub OIDC provider and the MuleTrace deployment role (no long-lived keys).
 
