@@ -231,3 +231,15 @@ def test_every_image_asset_stages_its_dockerfile(tmp_path: Path) -> None:
         if not (tmp_path / image["directory"] / image["dockerFile"]).is_file()
     ]
     assert missing == []
+
+
+def test_every_function_fits_the_new_account_memory_ceiling(stacks: dict[str, object]) -> None:
+    # A new account rejects MemorySize above 3,008 MB at deployment time, after other stacks exist.
+    for name, stack in stacks.items():
+        functions = Template.from_stack(stack).find_resources("AWS::Lambda::Function")
+        too_big = {
+            logical_id: resource["Properties"]["MemorySize"]
+            for logical_id, resource in functions.items()
+            if resource["Properties"].get("MemorySize", 128) > 3008
+        }
+        assert too_big == {}, name
