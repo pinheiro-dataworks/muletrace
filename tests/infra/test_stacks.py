@@ -1,5 +1,8 @@
 """Synthesise every stack, check the properties that matter and that cdk-nag reports no errors."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 cdk = pytest.importorskip("aws_cdk")
@@ -208,3 +211,23 @@ def test_stacks_publish_the_values_the_runbook_needs(
     missing = [name for name in EXPECTED_OUTPUTS[stack_name] if name not in published]
     assert missing == []
     assert all(published[name].get("Description") for name in EXPECTED_OUTPUTS[stack_name])
+
+
+def test_every_image_asset_stages_its_dockerfile(tmp_path: Path) -> None:
+    # CDK copies each build context through .dockerignore before building it; a Dockerfile
+    # left out of that copy only fails at deployment time.
+    app = cdk.App(outdir=str(tmp_path), context={"alert_email": "alerts@example.invalid"})
+    build_app(app)
+    app.synth()
+    images = [
+        asset["source"]
+        for manifest in tmp_path.glob("*.assets.json")
+        for asset in json.loads(manifest.read_text("utf-8")).get("dockerImages", {}).values()
+    ]
+    assert images
+    missing = [
+        image["dockerFile"]
+        for image in images
+        if not (tmp_path / image["directory"] / image["dockerFile"]).is_file()
+    ]
+    assert missing == []

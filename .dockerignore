@@ -1,4 +1,5 @@
 *
+!docker/*.Dockerfile
 !docker/requirements.txt
 !docker/requirements-batch.txt
 !src/muletrace/**
