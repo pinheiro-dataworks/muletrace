@@ -15,8 +15,7 @@ from aws_cdk import aws_sagemaker as sagemaker
 from constructs import Construct
 
 from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
-
-MODEL_PACKAGE_GROUP = "muletrace-mule-risk"
+from muletrace.pipelines.sagemaker_training import MODEL_PACKAGE_GROUP
 
 
 class TrainingStack(Stack):
