@@ -1,8 +1,8 @@
 name: deploy
 
 # Manual only. Keyless: GitHub OIDC assumes a role whose trust policy is limited to this
-# repository, the main branch and the protected environments. Production waits for a
-# reviewer configured on the "production" environment.
+# repository and its protected "production" environment. MuleTrace has one AWS environment:
+# the job deploys once, after a reviewer configured on "production" approves it.
 on:
   workflow_dispatch:
     inputs:
@@ -41,38 +41,9 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-  dev:
+  production:
     needs: preflight
     if: needs.preflight.outputs.configured == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: dev
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
-      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
-      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - name: Export container requirements
-        run: |
-          uv sync --all-extras --group infra
-          uv export --no-dev --no-emit-project --extra aws -o docker/requirements.txt
-          uv export --no-dev --no-emit-project --extra pipeline --extra aws -o docker/requirements-batch.txt
-      - name: CDK ${{ inputs.action }}
-        env:
-          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
-        run: |
-          flag=$([[ "${{ inputs.action }}" == "destroy" ]] && echo "destroy --force" || echo "deploy --require-approval never")
-          npx -y aws-cdk@2 $flag --all -c alert_email="$ALERT_EMAIL" -c env_name="${{ github.job }}"
-
-  production:
-    needs: dev
     runs-on: ubuntu-latest
     environment: production
     steps:
