@@ -49,19 +49,37 @@ make synth                                  # stack assertions, cdk-nag and cdk 
 make deploy ALERT_EMAIL=you@example.com     # all stacks
 ```
 
+Every value the next steps need is a stack output. List them all with:
+
+```bash
+aws cloudformation describe-stacks \
+    --query "Stacks[?starts_with(StackName,'MuleTrace-')].Outputs[]" --output table
+```
+
+| Output | Stack | Used for |
+|---|---|---|
+| `DataBucketName` | Storage | data upload, training (`<data-bucket>`) |
+| `TrainingRoleArn`, `TrainingImageUri` | Training | `start_training_job.py` |
+| `ModelPackageGroupName` | Training | approving a model |
+| `ScoreApiEndpoint` | Serving | scoring requests |
+| `ReplayQueueUrl` | Serving | `replay_transfers.py` |
+| `DailyScoringStateMachineArn` | Pipeline | starting the daily run by hand |
+| `GuardrailId` | Agents | the `BEDROCK_GUARDRAIL_ID` variable |
+| `KillSwitchTopicArn`, `KillSwitchFunctionName` | Monitoring | testing and restoring the kill switch |
+
 Then load data and a first model:
 
 ```bash
-aws s3 sync data/processed/HI-Small s3://<data-bucket>/processed/HI-Small --exclude "pix_layer/*"
-uv run python scripts/start_training_job.py --bucket <data-bucket> \
-    --role-arn <sagemaker-role-arn> --image-uri <training-image-uri>
+aws s3 sync data/processed/HI-Small s3://<DataBucketName>/processed/HI-Small --exclude "pix_layer/*"
+uv run python scripts/start_training_job.py --bucket <DataBucketName> \
+    --role-arn <TrainingRoleArn> --image-uri <TrainingImageUri>
+uv run python scripts/start_training_job.py --register <job-name>   # once the job has completed
 ```
 
-Register the finished job's `model.tar.gz` with
-`muletrace.pipelines.sagemaker_training.model_package_request` and `register_model`, then approve
-the package in SageMaker Studio or with `aws sagemaker update-model-package`. Approval triggers the
-promotion Lambda, which publishes the artefact under `models/approved/<version>/` and points the
-scorer at it.
+Registration records the job name and its validation average precision on the package, which
+waits as `PendingManualApproval`. Approve it in SageMaker Studio or with
+`aws sagemaker update-model-package`. Approval triggers the promotion Lambda, which publishes the
+artefact under `models/approved/<version>/` and points the scorer at it.
 
 ## 3. Operate
 
@@ -112,10 +130,11 @@ disables both schedules. Nothing is deleted. At US$20 the budget action also den
 deployment role any new billable resource.
 
 - **Test it on purpose** once after the first deployment: publish any message to the
-  `KillSwitch` topic (`aws sns publish --topic-arn <arn> --message test`), then check that the
-  scorer answers with a throttling error and that both schedules are disabled.
-- **Restore**: invoke the kill-switch Lambda directly with `{"action": "restore"}`; it puts every
-  function's normal concurrency back. Schedules stay disabled until a person enables them.
+  `KillSwitch` topic (`aws sns publish --topic-arn <KillSwitchTopicArn> --message test`), then
+  check that the scorer answers with a throttling error and that both schedules are disabled.
+- **Restore**: invoke the kill-switch Lambda (`KillSwitchFunctionName`) directly with
+  `{"action": "restore"}`; it puts every function's normal concurrency back. Schedules stay
+  disabled until a person enables them.
 
 ## 6. Tear down
 

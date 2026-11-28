@@ -16,7 +16,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_stepfunctions as sfn
 from constructs import Construct
 
-from infra.stacks.common import REPO_ROOT, log_group, suppress
+from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 from muletrace.pipelines.step_functions import daily_scoring_definition
 
 BATCH_MEMORY_MB = 6144
@@ -75,6 +75,15 @@ class PipelineStack(Stack):
         score.grant_invoke(self.state_machine)
         alerts_topic.grant_publish(self.state_machine)
         self._schedule()
+        outputs(
+            self,
+            {
+                "DailyScoringStateMachineArn": (
+                    self.state_machine.state_machine_arn,
+                    "Daily scoring workflow; start it by hand.",
+                ),
+            },
+        )
         self._suppressions()
 
     def _function(

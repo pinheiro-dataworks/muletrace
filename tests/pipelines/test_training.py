@@ -1,3 +1,6 @@
+import json
+import re
+
 import pytest
 
 from muletrace.pipelines import sagemaker_training, train_entry
@@ -52,3 +55,40 @@ def test_hyperparameters_are_restored_to_integers() -> None:
         "num_leaves": 31,
         "objective": "binary",
     }
+
+
+def test_the_metric_definition_matches_what_the_entry_point_prints() -> None:
+    request = sagemaker_training.training_job_request(SPEC)
+    (definition,) = request["AlgorithmSpecification"]["MetricDefinitions"]
+    line = json.dumps({"valid_average_precision": 0.1587})
+    assert re.search(definition["Regex"], line).group(1) == "0.1587"
+
+
+COMPLETED_JOB = {
+    "TrainingJobName": "muletrace-hi-small-20261127-120000",
+    "TrainingJobStatus": "Completed",
+    "AlgorithmSpecification": {"TrainingImage": SPEC.image_uri},
+    "ModelArtifacts": {"S3ModelArtifacts": "s3://bucket/models/job/output/model.tar.gz"},
+    "FinalMetricDataList": [{"MetricName": "valid_average_precision", "Value": 0.16}],
+}
+
+
+def test_a_completed_job_is_registered_for_manual_approval() -> None:
+    request = sagemaker_training.registration_request(COMPLETED_JOB, "muletrace-mule-risk")
+    assert request["ModelPackageGroupName"] == "muletrace-mule-risk"
+    assert request["ModelApprovalStatus"] == "PendingManualApproval"
+    (container,) = request["InferenceSpecification"]["Containers"]
+    assert container == {
+        "Image": SPEC.image_uri,
+        "ModelDataUrl": "s3://bucket/models/job/output/model.tar.gz",
+    }
+    assert request["CustomerMetadataProperties"] == {
+        "training_job": "muletrace-hi-small-20261127-120000",
+        "valid_average_precision": "0.16",
+    }
+
+
+def test_an_unfinished_job_is_not_registered() -> None:
+    running = {**COMPLETED_JOB, "TrainingJobStatus": "InProgress"}
+    with pytest.raises(ValueError, match="InProgress"):
+        sagemaker_training.registration_request(running, "muletrace-mule-risk")

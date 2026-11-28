@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Every stack publishes the values the runbook needs as outputs (bucket, training role and
+  image, model package group, score API endpoint, state machine, guardrail ID, kill switch).
+- `scripts/start_training_job.py --register <job-name>` registers a completed training job for
+  manual approval, with its validation average precision captured by a SageMaker metric
+  definition.
+
 ### Changed
 
 - The README and the demo notes link the live case explorer on GitHub Pages.

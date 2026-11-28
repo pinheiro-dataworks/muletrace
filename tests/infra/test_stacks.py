@@ -183,3 +183,28 @@ def test_kill_switch_is_wired_to_the_budget(stacks: dict[str, object]) -> None:
             )
         },
     )
+
+
+EXPECTED_OUTPUTS = {
+    "MuleTrace-Storage": ["DataBucketName", "FeatureTableName", "AlertsTopicArn"],
+    "MuleTrace-Serving": ["ScoreApiEndpoint", "ScorerFunctionName", "ReplayQueueUrl"],
+    "MuleTrace-Training": ["TrainingRoleArn", "TrainingImageUri", "ModelPackageGroupName"],
+    "MuleTrace-Pipeline": ["DailyScoringStateMachineArn"],
+    "MuleTrace-Agents": ["GuardrailId", "GuardrailVersion", "CopilotFunctionName"],
+    "MuleTrace-Monitoring": [
+        "DriftFunctionName",
+        "MonitoringTopicArn",
+        "KillSwitchTopicArn",
+        "KillSwitchFunctionName",
+    ],
+}
+
+
+@pytest.mark.parametrize("stack_name", sorted(EXPECTED_OUTPUTS))
+def test_stacks_publish_the_values_the_runbook_needs(
+    stacks: dict[str, object], stack_name: str
+) -> None:
+    published = Template.from_stack(stacks[stack_name]).to_json().get("Outputs", {})
+    missing = [name for name in EXPECTED_OUTPUTS[stack_name] if name not in published]
+    assert missing == []
+    assert all(published[name].get("Description") for name in EXPECTED_OUTPUTS[stack_name])

@@ -14,6 +14,11 @@ from typing import Any, Final
 
 PROJECT_TAG: Final = {"Key": "Project", "Value": "muletrace"}
 APPROVAL_PENDING: Final = "PendingManualApproval"
+MODEL_PACKAGE_GROUP: Final = "muletrace-mule-risk"
+# ``train_entry`` prints the validation metric as JSON; SageMaker keeps the last match.
+METRIC_DEFINITIONS: Final = [
+    {"Name": "valid_average_precision", "Regex": r'"valid_average_precision": ([-+.eE0-9]+)'}
+]
 
 
 @dataclass(frozen=True)
@@ -39,7 +44,11 @@ def training_job_request(spec: TrainingJobSpec) -> dict[str, Any]:
         raise ValueError("Spot jobs need max_wait_seconds >= max_runtime_seconds")
     return {
         "TrainingJobName": spec.job_name,
-        "AlgorithmSpecification": {"TrainingImage": spec.image_uri, "TrainingInputMode": "File"},
+        "AlgorithmSpecification": {
+            "TrainingImage": spec.image_uri,
+            "TrainingInputMode": "File",
+            "MetricDefinitions": METRIC_DEFINITIONS,
+        },
         "RoleArn": spec.role_arn,
         "HyperParameters": {key: str(value) for key, value in spec.hyperparameters.items()},
         "InputDataConfig": [
@@ -91,6 +100,23 @@ def model_package_request(
         "CustomerMetadataProperties": {key: str(value) for key, value in metrics.items()},
         "Tags": [PROJECT_TAG],
     }
+
+
+def registration_request(job: dict[str, Any], group_name: str) -> dict[str, Any]:
+    """``CreateModelPackage`` parameters for a finished job, from ``DescribeTrainingJob``."""
+    name, status = job["TrainingJobName"], job["TrainingJobStatus"]
+    if status != "Completed":
+        raise ValueError(f"Training job {name} is {status}; only a completed job can be registered")
+    metrics: dict[str, float | int | str] = {
+        metric["MetricName"]: metric["Value"] for metric in job.get("FinalMetricDataList", [])
+    }
+    return model_package_request(
+        group_name,
+        job["AlgorithmSpecification"]["TrainingImage"],
+        job["ModelArtifacts"]["S3ModelArtifacts"],
+        {"training_job": name, **metrics},
+        f"Trained by SageMaker job {name}.",
+    )
 
 
 def start_training(client: Any, spec: TrainingJobSpec) -> str:  # noqa: ANN401 - boto3 client
