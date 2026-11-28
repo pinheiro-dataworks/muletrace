@@ -9,9 +9,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The README and the demo notes link the live case explorer on GitHub Pages.
+- The runbook's account setup matches the AWS Free plan: an IAM user with MFA instead of IAM
+  Identity Center, Bedrock's automatic model access, the `evals` environment and its variables,
+  and `aws login` for the command line.
 
 ### Fixed
 
+- The OIDC bootstrap command no longer drops `EvalsSubject`, and its example subjects use
+  GitHub's immutable claim format.
 - The Pages workflow can check out the repository again: its job-level permissions now
   include `contents: read`.
 
