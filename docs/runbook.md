@@ -5,21 +5,39 @@ the account owner's credentials; nothing in this repository has been deployed by
 
 ## 1. One-time account setup (owner, about two hours)
 
-1. **Secure the root user** with MFA, then stop using it. Create an administrator in IAM Identity
-   Center with MFA for console work.
-2. **Region**: us-east-1 for everything.
-3. **Bedrock model access**: enable Amazon Nova Lite and Nova Micro (the copilot's models), and
-   only those.
+1. **Account plan.** MuleTrace runs on the AWS Free plan: every service it uses is on the
+   Free plan's list, and usage is paid from the sign-up credits. After sign-up, check that the
+   console shows the Free plan. Do not join AWS Organizations or set up AWS Control Tower: either
+   one moves the account to the Paid plan. Region: **us-east-1** for everything.
+2. **Secure the root user** with MFA, then stop using it. Create an IAM user for daily work with
+   console access, the `AdministratorAccess` policy and MFA. IAM Identity Center is not available
+   to accounts created with the new sign-up experience, so this project does not rely on it.
+3. **Bedrock models.** Amazon Bedrock now grants access to its serverless models automatically;
+   the former Model access page no longer exists. Open the Bedrock playground once and check that
+   Amazon Nova Lite and Nova Micro answer. MuleTrace's roles can invoke only those two models.
 4. **CDK bootstrap**, once, from CloudShell: `npx aws-cdk@2 bootstrap aws://<account-id>/us-east-1`.
-5. **GitHub OIDC role**: deploy `infra/bootstrap/github-oidc-role.yaml` (the command is in its
-   header). Set the two subject parameters to the exact `sub` claims GitHub issues for this
-   repository's `dev` and `production` environments; check the claim format in GitHub's OIDC
-   documentation first. Pull requests and forks must never match.
-6. **GitHub environments**: create `dev` and `production`; require a reviewer on `production`.
-   Set the repository variables `AWS_DEPLOY_ROLE_ARN` (output of step 5) and `ALERT_EMAIL`.
-7. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
-   US$20 deny action, daily anomaly e-mails). Confirm the SNS and budget e-mails after the first
-   deployment.
+5. **GitHub OIDC role.** Read the subject prefix GitHub uses for this repository:
+
+   ```bash
+   gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+   ```
+
+   Repositories created after 15 July 2026 use GitHub's immutable format, which includes the owner
+   and repository IDs (`repo:<owner>@<owner-id>/<repo>@<repo-id>`). Each subject is that prefix
+   followed by `:environment:<name>`. Deploy `infra/bootstrap/github-oidc-role.yaml` with the
+   command in its header, from CloudShell. Set `EvalsSubject` only if the Bedrock evaluation will
+   run from GitHub. Pull requests and forks must never match a subject.
+6. **GitHub environments.** Create `dev` and `production` (require a reviewer on `production`),
+   and `evals` if step 5 created the evaluation role. Set the repository variables
+   `AWS_DEPLOY_ROLE_ARN` and `ALERT_EMAIL`; for the evaluation, also `AWS_EVAL_ROLE_ARN` (both role
+   ARNs are outputs of the step 5 stack) and, after the first deployment, `BEDROCK_GUARDRAIL_ID`
+   (`aws bedrock list-guardrails`).
+7. **Command line on the laptop.** Install AWS CLI 2.32 or later, run `aws login` (it signs in
+   with the IAM user's console credentials, no access keys) and check the identity with
+   `aws sts get-caller-identity`. The CDK needs Node.js; the container images need Docker.
+8. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
+   US$20 deny action, daily anomaly e-mails). Its budget action restricts the deployment role, so
+   deploy step 5 first. Confirm the SNS and budget e-mails after the first deployment.
 
 ## 2. Deploy
 
