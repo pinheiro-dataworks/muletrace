@@ -27,10 +27,10 @@ the account owner's credentials; nothing in this repository has been deployed by
    followed by `:environment:<name>`. Deploy `infra/bootstrap/github-oidc-role.yaml` with the
    command in its header, from CloudShell. Set `EvalsSubject` only if the Bedrock evaluation will
    run from GitHub. Pull requests and forks must never match a subject.
-6. **GitHub environments.** Create `dev` and `production` (require a reviewer on `production`),
-   and `evals` if step 5 created the evaluation role. Set the repository variables
-   `AWS_DEPLOY_ROLE_ARN` and `ALERT_EMAIL`; for the evaluation, also `AWS_EVAL_ROLE_ARN` (both role
-   ARNs are outputs of the step 5 stack) and, after the first deployment, `BEDROCK_GUARDRAIL_ID`
+6. **GitHub environments.** Create `production` and require a reviewer on it; create `evals` too
+   if step 5 created the evaluation role. Set the repository variables `AWS_DEPLOY_ROLE_ARN` and
+   `ALERT_EMAIL`; for the evaluation, also `AWS_EVAL_ROLE_ARN` (both role ARNs are outputs of the
+   step 5 stack) and, after the first deployment, `BEDROCK_GUARDRAIL_ID`
    (`aws bedrock list-guardrails`).
 7. **Command line on the laptop.** Install AWS CLI 2.32 or later, run `aws login` (it signs in
    with the IAM user's console credentials, no access keys) and check the identity with
@@ -41,8 +41,9 @@ the account owner's credentials; nothing in this repository has been deployed by
 
 ## 2. Deploy
 
-From GitHub: run the `deploy` workflow with `action: deploy`. It deploys to `dev` from `main`,
-then waits for approval on `production`. From a laptop with an AWS profile:
+From GitHub: run the `deploy` workflow with `action: deploy` from `main`. It waits for a
+reviewer's approval on `production`, then deploys every stack once. MuleTrace has a single AWS
+environment; a second one would need its own account. From a laptop with an AWS profile:
 
 ```bash
 make synth                                  # stack assertions, cdk-nag and cdk synth
