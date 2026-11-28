@@ -16,7 +16,7 @@ from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
-from infra.stacks.common import REPO_ROOT, log_group, suppress
+from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 
 SCORER_MEMORY_MB = 1024
 SCORER_CONCURRENCY = 5
@@ -61,6 +61,14 @@ class ServingStack(Stack):
 
         self.api = self._api()
         self.replay_queue = self._replay_queue()
+        outputs(
+            self,
+            {
+                "ScoreApiEndpoint": (self.api.api_endpoint, "GET /score/{account_id}, SigV4."),
+                "ScorerFunctionName": (self.scorer.function_name, "Scoring Lambda."),
+                "ReplayQueueUrl": (self.replay_queue.queue_url, "Queue for replayed transfers."),
+            },
+        )
         self._suppressions()
 
     def _function(

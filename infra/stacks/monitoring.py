@@ -31,7 +31,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as subscriptions
 from constructs import Construct
 
-from infra.stacks.common import REPO_ROOT, log_group, suppress
+from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 from muletrace.config import CONFIG_DIR, load_config
 from muletrace.monitoring.drift import DriftConfig
 from muletrace.monitoring.job import NAMESPACE
@@ -97,6 +97,15 @@ class MonitoringStack(Stack):
             (self.weekly_schedule, weekly_role),
         ]
         self._kill_switch(functions, schedules)
+        outputs(
+            self,
+            {
+                "DriftFunctionName": (self.drift.function_name, "Drift check Lambda."),
+                "MonitoringTopicArn": (self.alarm_topic.topic_arn, "Drift alarms."),
+                "KillSwitchTopicArn": (self.kill_switch_topic.topic_arn, "Publish to test."),
+                "KillSwitchFunctionName": (self.kill_switch.function_name, "Restore here."),
+            },
+        )
         self._suppressions()
 
     def _topic(self, construct_id: str, display_name: str) -> sns.Topic:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aws_cdk import RemovalPolicy, Stack
+from aws_cdk import CfnOutput, RemovalPolicy, Stack
 from aws_cdk import aws_logs as logs
 from cdk_nag import NagSuppressions
 from constructs import Construct
@@ -27,3 +27,9 @@ def suppress(stack: Stack, rules: dict[str, str], path: str | None = None) -> No
         NagSuppressions.add_stack_suppressions(stack, suppressions)
     else:
         NagSuppressions.add_resource_suppressions_by_path(stack, path, suppressions, True)
+
+
+def outputs(stack: Stack, values: dict[str, tuple[str, str]]) -> None:
+    """Publish the values the runbook needs after a deployment, each with a description."""
+    for name, (value, description) in values.items():
+        CfnOutput(stack, name, value=value, description=description)

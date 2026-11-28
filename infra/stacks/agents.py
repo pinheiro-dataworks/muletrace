@@ -27,7 +27,7 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from constructs import Construct
 
-from infra.stacks.common import REPO_ROOT, log_group, suppress
+from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 from muletrace.config import CONFIG_DIR, load_config
 from muletrace.evals.runner import CopilotConfig
 
@@ -93,6 +93,14 @@ class AgentsStack(Stack):
             iam.PolicyStatement(
                 actions=["bedrock:ApplyGuardrail"], resources=[self.guardrail.attr_guardrail_arn]
             )
+        )
+        outputs(
+            self,
+            {
+                "GuardrailId": (self.guardrail.attr_guardrail_id, "BEDROCK_GUARDRAIL_ID."),
+                "GuardrailVersion": (self.guardrail_version.attr_version, "Pinned version."),
+                "CopilotFunctionName": (self.copilot.function_name, "Copilot Lambda."),
+            },
         )
         suppress(
             self,

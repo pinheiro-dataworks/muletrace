@@ -12,7 +12,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as subscriptions
 from constructs import Construct
 
-from infra.stacks.common import suppress
+from infra.stacks.common import outputs, suppress
 
 
 class StorageStack(Stack):
@@ -61,6 +61,14 @@ class StorageStack(Stack):
         )
         if alert_email:
             self.alerts_topic.add_subscription(subscriptions.EmailSubscription(alert_email))
+        outputs(
+            self,
+            {
+                "DataBucketName": (self.bucket.bucket_name, "Data, snapshots, scores and models."),
+                "FeatureTableName": (self.feature_table.table_name, "Precomputed features."),
+                "AlertsTopicArn": (self.alerts_topic.topic_arn, "Pipeline alerts."),
+            },
+        )
 
         suppress(
             self,

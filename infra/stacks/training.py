@@ -14,7 +14,7 @@ from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_sagemaker as sagemaker
 from constructs import Construct
 
-from infra.stacks.common import REPO_ROOT, log_group, suppress
+from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 
 MODEL_PACKAGE_GROUP = "muletrace-mule-risk"
 
@@ -68,6 +68,14 @@ class TrainingStack(Stack):
             model_package_group_description="Daily mule-risk score (LightGBM, synthetic data).",
         )
         self._promotion(bucket, scoring_function)
+        outputs(
+            self,
+            {
+                "TrainingRoleArn": (self.role.role_arn, "--role-arn of start_training_job.py."),
+                "TrainingImageUri": (self.image.image_uri, "--image-uri of start_training_job.py."),
+                "ModelPackageGroupName": (MODEL_PACKAGE_GROUP, "Model registry group."),
+            },
+        )
 
     def _promotion(self, bucket: s3.IBucket, scoring_function: lambda_.IFunction) -> None:
         promote = lambda_.Function(
