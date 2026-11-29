@@ -19,7 +19,9 @@ from constructs import Construct
 from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
 from muletrace.pipelines.step_functions import daily_scoring_definition
 
-BATCH_MEMORY_MB = 6144
+# New AWS accounts reject Lambda functions above 3,008 MB. The HI-Small feature build peaked at
+# 2,495 MiB for eight snapshots on the laptop (docs/performance.md); the daily run builds one.
+BATCH_MEMORY_MB = 3008
 
 
 class PipelineStack(Stack):
