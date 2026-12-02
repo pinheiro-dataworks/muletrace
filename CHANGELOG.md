@@ -34,6 +34,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Promoting a model also copies it to `models/approved/current/`. The daily pipeline and the
+  replay consumer read that prefix, which nothing wrote, so they would have failed to load a
+  model after the first approval. The stacks and the promotion Lambda share the prefix constant.
 - The daily pipeline's two Lambda functions use 3,008 MB instead of 6,144 MB: new AWS accounts
   reject larger functions, which rolled back `MuleTrace-Pipeline` on its first deployment. An
   infrastructure test keeps every function within that ceiling.
