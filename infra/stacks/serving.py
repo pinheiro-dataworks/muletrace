@@ -17,6 +17,7 @@ from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
 from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
+from muletrace.ops.promote import CURRENT_PREFIX
 
 SCORER_MEMORY_MB = 1024
 SCORER_CONCURRENCY = 5
@@ -44,7 +45,7 @@ class ServingStack(Stack):
         )
         environment = {
             "FEATURE_TABLE": feature_table.table_name,
-            "MODEL_URI": f"s3://{bucket.bucket_name}/models/approved/current",
+            "MODEL_URI": f"s3://{bucket.bucket_name}/{CURRENT_PREFIX}",
             "DATASET": "HI-Small",
             "PROBABILITY_CAP": "0.99",
         }
