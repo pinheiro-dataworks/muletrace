@@ -43,6 +43,17 @@ the account owner's credentials; nothing in this repository has been deployed by
    information** and activates it, then opens **Billing and Cost Management → Cost Explorer**.
    Without both, `MuleTrace-CostGuards` fails with "User not enabled for cost explorer access"
    and rolls back, and none of the cost guards exist.
+   Enabling Cost Explorer makes AWS create `Default-Services-Monitor` (a service monitor with a
+   daily e-mail at US$100 and 40% impact). An account may hold only one service monitor, so the
+   stack's own monitor then fails with "Limit exceeded on dimensional spend monitor creation".
+   Delete the default subscription and monitor before deploying:
+
+   ```bash
+   aws ce get-anomaly-subscriptions --query "AnomalySubscriptions[].SubscriptionArn"
+   aws ce delete-anomaly-subscription --subscription-arn <arn>
+   aws ce get-anomaly-monitors --query "AnomalyMonitors[].MonitorArn"
+   aws ce delete-anomaly-monitor --monitor-arn <arn>
+   ```
 9. **Service quotas.** New accounts start below the default quotas, and requesting an increase
    is free. Request both in Service Quotas (us-east-1) before the first deployment:
    - Lambda **Concurrent executions** (`L-B99A9384`): a new account may start at 10. MuleTrace

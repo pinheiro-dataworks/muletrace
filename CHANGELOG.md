@@ -29,6 +29,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `MuleTrace-Agents` outputs.
 - The runbook asks the root user to enable billing access and Cost Explorer before the first
   deployment; without them the cost guards stack rolls back.
+- The runbook removes the anomaly monitor that AWS creates with Cost Explorer, which would
+  otherwise block the cost guards stack's own monitor.
 
 ### Fixed
 
