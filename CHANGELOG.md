@@ -27,6 +27,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The runbook lists the service quotas a new account must raise before the first deployment
   (Lambda concurrent executions, SageMaker Spot training) and reads the guardrail ID from the
   `MuleTrace-Agents` outputs.
+- The runbook asks the root user to enable billing access and Cost Explorer before the first
+  deployment; without them the cost guards stack rolls back.
 
 ### Fixed
 

@@ -38,6 +38,11 @@ the account owner's credentials; nothing in this repository has been deployed by
 8. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
    US$20 deny action, daily anomaly e-mails). Its budget action restricts the deployment role, so
    deploy step 5 first. Confirm the SNS and budget e-mails after the first deployment.
+   The stack's cost anomaly monitor calls Cost Explorer, which a new account does not allow
+   until the root user, once: opens **Account → IAM user and role access to Billing
+   information** and activates it, then opens **Billing and Cost Management → Cost Explorer**.
+   Without both, `MuleTrace-CostGuards` fails with "User not enabled for cost explorer access"
+   and rolls back, and none of the cost guards exist.
 9. **Service quotas.** New accounts start below the default quotas, and requesting an increase
    is free. Request both in Service Quotas (us-east-1) before the first deployment:
    - Lambda **Concurrent executions** (`L-B99A9384`): a new account may start at 10. MuleTrace
