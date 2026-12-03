@@ -37,6 +37,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Registering a model no longer fails with "Tags are not supported in Model Package versions":
+  a package version takes its tags from the model package group, which the training stack
+  already tags. The runbook also explains how the scripts reach an `aws login` session.
 - Promoting a model also copies it to `models/approved/current/`. The daily pipeline and the
   replay consumer read that prefix, which nothing wrote, so they would have failed to load a
   model after the first approval. The stacks and the promotion Lambda share the prefix constant.
