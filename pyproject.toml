@@ -54,6 +54,8 @@ dev = [
     "deptry>=0.21",
     "bandit>=1.8",
     "pip-audit>=2.7",
+    # Lets the operator scripts' boto3 read an `aws login` session and refresh it.
+    "botocore[crt]>=1.35",
 ]
 infra = [
     "aws-cdk-lib>=2.170",
