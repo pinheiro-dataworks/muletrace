@@ -13,6 +13,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `scripts/start_training_job.py --register <job-name>` registers a completed training job for
   manual approval, with its validation average precision captured by a SageMaker metric
   definition.
+- `scripts/start_training_job.py --register-local <model-dir>` registers a model trained by
+  `muletrace models train-final` for manual approval, so the first approved model does not wait
+  for a SageMaker Spot quota. The package description says it was trained locally.
 
 ### Changed
 
