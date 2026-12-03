@@ -108,7 +108,8 @@ uv run python scripts/start_training_job.py --register <job-name>   # once the j
 Registration records the job name and its validation average precision on the package, which
 waits as `PendingManualApproval`. Approve it in SageMaker Studio or with
 `aws sagemaker update-model-package`. Approval triggers the promotion Lambda, which publishes the
-artefact under `models/approved/<version>/` and points the scorer at it.
+artefact under `models/approved/<version>/`, points the scorer at it, and copies it to
+`models/approved/current/`, which the daily pipeline and the replay consumer read.
 
 ## 3. Operate
 
@@ -122,7 +123,8 @@ artefact under `models/approved/<version>/` and points the scorer at it.
 - **Roll back a model**: in the model registry, set the bad version to `Rejected`, then move the
   previous version to `PendingManualApproval` and back to `Approved`. The approval event
   re-runs the promotion Lambda, which points the scorer at that version's artefact (every
-  promoted version stays under `models/approved/<version>/`). The next cold start serves it.
+  promoted version stays under `models/approved/<version>/`) and rewrites
+  `models/approved/current/`. The next cold start of each function serves it.
 - **Draft a case file**: invoke the `MuleTrace-Agents` copilot Lambda with a `CaseEvidence` JSON
   document. The answer says whether the draft was delivered and, if not, which fact-checker rules
   rejected it. Only an analyst acts on a case.

@@ -10,6 +10,8 @@ cdk = pytest.importorskip("aws_cdk")
 from aws_cdk.assertions import Annotations, Match, Template  # noqa: E402
 from infra.app import build_app  # noqa: E402
 
+from muletrace.ops.promote import CURRENT_PREFIX  # noqa: E402
+
 
 @pytest.fixture(scope="module")
 def stacks() -> dict[str, object]:
@@ -243,3 +245,18 @@ def test_every_function_fits_the_new_account_memory_ceiling(stacks: dict[str, ob
             if resource["Properties"].get("MemorySize", 128) > 3008
         }
         assert too_big == {}, name
+
+
+@pytest.mark.parametrize("stack_name", ["MuleTrace-Pipeline", "MuleTrace-Serving"])
+def test_fixed_model_uris_read_what_promotion_publishes(
+    stacks: dict[str, object], stack_name: str
+) -> None:
+    # The scorer is repointed on each approval; every other function reads the "current" copy.
+    functions = Template.from_stack(stacks[stack_name]).find_resources("AWS::Lambda::Function")
+    uris = [
+        json.dumps(variables["MODEL_URI"])
+        for resource in functions.values()
+        if "MODEL_URI" in (variables := resource["Properties"]["Environment"]["Variables"])
+    ]
+    assert uris
+    assert all(CURRENT_PREFIX in uri for uri in uris)

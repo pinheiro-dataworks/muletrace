@@ -5,10 +5,13 @@ model package. This function then:
 
 1. reads the package's ``model.tar.gz`` location,
 2. unpacks the three artefact files into ``models/approved/<package version>/`` in the bucket,
-3. points the scoring Lambda's ``MODEL_URI`` at that prefix.
+   and copies them to ``models/approved/current/``, which the daily pipeline and the replay
+   consumer read,
+3. points the scoring Lambda's ``MODEL_URI`` at the versioned prefix.
 
-The next cold start of the scoring Lambda loads the new model. Rolling back is approving (or
-re-approving) an earlier package version. Clients are injectable so the logic is tested locally.
+The next cold start of each function loads the new model. Rolling back is approving (or
+re-approving) an earlier package version, which rewrites ``current`` too. Clients are
+injectable so the logic is tested locally.
 """
 
 from __future__ import annotations
@@ -21,6 +24,9 @@ from typing import Any
 
 from muletrace.models.artifact_files import ARTIFACT_FILES
 from muletrace.serving.model_source import split_s3_uri
+
+# Functions configured with a fixed MODEL_URI (daily pipeline, replay consumer) read this prefix.
+CURRENT_PREFIX = "models/approved/current"
 
 
 def approved_package_arn(event: dict[str, Any]) -> str | None:
@@ -60,12 +66,14 @@ def promote(
     model_url = package["InferenceSpecification"]["Containers"][0]["ModelDataUrl"]
     source_bucket, key = split_s3_uri(model_url)
     prefix = f"models/approved/{version}"
+    prefixes = (prefix, CURRENT_PREFIX)
     with tempfile.TemporaryDirectory() as work:
         archive = Path(work) / "model.tar.gz"
         s3.download_file(source_bucket, key, str(archive))
         _safe_extract(archive, Path(work))
-        for name in ARTIFACT_FILES:
-            s3.upload_file(str(Path(work) / name), bucket, f"{prefix}/{name}")
+        for target in prefixes:
+            for name in ARTIFACT_FILES:
+                s3.upload_file(str(Path(work) / name), bucket, f"{target}/{name}")
     current = lambda_client.get_function_configuration(FunctionName=function_name)
     variables = {
         **current.get("Environment", {}).get("Variables", {}),

@@ -17,6 +17,7 @@ from aws_cdk import aws_stepfunctions as sfn
 from constructs import Construct
 
 from infra.stacks.common import REPO_ROOT, log_group, outputs, suppress
+from muletrace.ops.promote import CURRENT_PREFIX
 from muletrace.pipelines.step_functions import daily_scoring_definition
 
 # New AWS accounts reject Lambda functions above 3,008 MB. The HI-Small feature build peaked at
@@ -48,7 +49,7 @@ class PipelineStack(Stack):
         environment = {
             "DATA_BUCKET": bucket.bucket_name,
             "FEATURE_TABLE": feature_table.table_name,
-            "MODEL_URI": f"s3://{bucket.bucket_name}/models/approved/current",
+            "MODEL_URI": f"s3://{bucket.bucket_name}/{CURRENT_PREFIX}",
         }
         build = self._function("BuildSnapshot", image, environment, "build_snapshot_handler")
         score = self._function("ScoreAndPublish", image, environment, "score_and_publish_handler")

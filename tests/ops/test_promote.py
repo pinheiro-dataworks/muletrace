@@ -77,6 +77,9 @@ def test_approval_publishes_artifact_and_repoints_the_scorer(tmp_path: Path) -> 
         "data/models/approved/3/calibrator.json",
         "data/models/approved/3/metadata.json",
         "data/models/approved/3/model.txt",
+        "data/models/approved/current/calibrator.json",
+        "data/models/approved/current/metadata.json",
+        "data/models/approved/current/model.txt",
     ]
     assert clients.environment == {
         "FEATURE_TABLE": "features",
