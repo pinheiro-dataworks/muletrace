@@ -41,6 +41,8 @@ def test_model_package_waits_for_manual_approval() -> None:
     )
     assert request["ModelApprovalStatus"] == "PendingManualApproval"
     assert request["CustomerMetadataProperties"] == {"valid_ap": "0.2"}
+    # A package version inherits the group's tags; SageMaker rejects its own.
+    assert "Tags" not in request
 
     class Client:
         def create_training_job(self, **kwargs: object) -> dict:
