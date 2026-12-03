@@ -9,8 +9,12 @@ registered as ``PendingManualApproval``: nothing is deployed until a person appr
 
 from __future__ import annotations
 
+import tarfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Final
+
+from muletrace.models.artifact_files import ARTIFACT_FILES
 
 PROJECT_TAG: Final = {"Key": "Project", "Value": "muletrace"}
 APPROVAL_PENDING: Final = "PendingManualApproval"
@@ -116,6 +120,42 @@ def registration_request(job: dict[str, Any], group_name: str) -> dict[str, Any]
         job["ModelArtifacts"]["S3ModelArtifacts"],
         {"training_job": name, **metrics},
         f"Trained by SageMaker job {name}.",
+    )
+
+
+def pack_artifact(model_dir: Path, archive: Path) -> None:
+    """Write the three artefact files of ``model_dir`` to ``archive``, as a training job would."""
+    missing = [name for name in ARTIFACT_FILES if not (model_dir / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"{model_dir} lacks {', '.join(missing)}")
+    with tarfile.open(archive, "w:gz") as bundle:
+        for name in ARTIFACT_FILES:
+            bundle.add(model_dir / name, arcname=name)
+
+
+def local_registration_request(
+    metadata: dict[str, Any], group_name: str, image_uri: str, model_data_url: str
+) -> dict[str, Any]:
+    """``CreateModelPackage`` parameters for a model trained by ``muletrace models train-final``.
+
+    The package records where the model came from: the artefact's own metadata, and a description
+    that says it was trained locally rather than by a SageMaker job.
+    """
+    properties: dict[str, float | int | str] = {
+        "source": "local train-final",
+        **{
+            key: metadata[key]
+            for key in ("dataset", "model", "trees", "validated_on_snapshot", "feature_cache")
+            if key in metadata
+        },
+    }
+    return model_package_request(
+        group_name,
+        image_uri,
+        model_data_url,
+        properties,
+        f"Trained locally by `muletrace models train-final` on {metadata['dataset']} "
+        f"({metadata['model']}); not a SageMaker training job.",
     )
 
 
