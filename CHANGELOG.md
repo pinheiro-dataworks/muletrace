@@ -16,6 +16,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `scripts/start_training_job.py --register-local <model-dir>` registers a model trained by
   `muletrace models train-final` for manual approval, so the first approved model does not wait
   for a SageMaker Spot quota. The package description says it was trained locally.
+- `scripts/benchmark_api.py` measures the deployed score API at several memory sizes: forced
+  cold starts, warm requests signed with SigV4, API Gateway latency, and Lambda's billed
+  duration, initialisation and peak memory. It restores the function's configuration at the end.
+- `scripts/record_deployed_runs.py` records the deployed daily runs and drift job (durations,
+  peak memory, DynamoDB write units, scoring image size) and checks their snapshots, scores and
+  drift report against the laptop's.
+- `scripts/exercise_kill_switch.py` triggers the deployed kill switch through its topic, checks
+  that the score API is refused, restores it and records the timings.
+- First deployed measurements in `docs/performance.md`, `docs/cost.md` and the README: score
+  API latency and cold starts per memory size, daily-run duration and cost, parity with the
+  laptop, and the kill-switch test.
 
 ### Changed
 
