@@ -34,7 +34,12 @@ the account owner's credentials; nothing in this repository has been deployed by
    (output `GuardrailId` of `MuleTrace-Agents`).
 7. **Command line on the laptop.** Install AWS CLI 2.32 or later, run `aws login` (it signs in
    with the IAM user's console credentials, no access keys) and check the identity with
-   `aws sts get-caller-identity`. The CDK needs Node.js; the container images need Docker.
+   `aws sts get-caller-identity`. If the browser shows "400 Bad Request", use
+   `aws login --remote` in a private window and paste the verification code back into the
+   terminal. The project's scripts use boto3, which cannot read an `aws login` session without
+   `botocore[crt]`; export the session to the shell before running them:
+   `eval "$(aws configure export-credentials --format env)"`. The CDK needs Node.js; the
+   container images need Docker.
 8. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
    US$20 deny action, daily anomaly e-mails). Its budget action restricts the deployment role, so
    deploy step 5 first. Confirm the SNS and budget e-mails after the first deployment.
