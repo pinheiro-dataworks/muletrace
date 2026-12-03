@@ -1,8 +1,11 @@
 import json
 import re
+import tarfile
+from pathlib import Path
 
 import pytest
 
+from muletrace.models.artifact_files import ARTIFACT_FILES
 from muletrace.pipelines import sagemaker_training, train_entry
 
 SPEC = sagemaker_training.TrainingJobSpec(
@@ -92,3 +95,53 @@ def test_an_unfinished_job_is_not_registered() -> None:
     running = {**COMPLETED_JOB, "TrainingJobStatus": "InProgress"}
     with pytest.raises(ValueError, match="InProgress"):
         sagemaker_training.registration_request(running, "muletrace-mule-risk")
+
+
+LOCAL_METADATA = {
+    "dataset": "HI-Small",
+    "model": "lgbm_tabular_graph",
+    "trees": 430,
+    "validated_on_snapshot": "2022-09-07T00:00:00",
+    "feature_cache": "HI-Small-b450b0a3f4ee",
+    "features": ["inflow_count_24h"],
+}
+
+
+def test_a_local_model_is_registered_as_local_for_manual_approval() -> None:
+    request = sagemaker_training.local_registration_request(
+        LOCAL_METADATA,
+        "muletrace-mule-risk",
+        SPEC.image_uri,
+        "s3://bucket/models/local/HI-Small-1/model.tar.gz",
+    )
+    assert request["ModelApprovalStatus"] == "PendingManualApproval"
+    assert request["InferenceSpecification"]["Containers"] == [
+        {
+            "Image": SPEC.image_uri,
+            "ModelDataUrl": "s3://bucket/models/local/HI-Small-1/model.tar.gz",
+        }
+    ]
+    assert request["CustomerMetadataProperties"] == {
+        "source": "local train-final",
+        "dataset": "HI-Small",
+        "model": "lgbm_tabular_graph",
+        "trees": "430",
+        "validated_on_snapshot": "2022-09-07T00:00:00",
+        "feature_cache": "HI-Small-b450b0a3f4ee",
+    }
+    assert "not a SageMaker training job" in request["ModelPackageDescription"]
+
+
+def test_a_packed_artefact_holds_exactly_what_promotion_extracts(tmp_path: Path) -> None:
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    for name in ARTIFACT_FILES:
+        (model_dir / name).write_text(name, "utf-8")
+    archive = tmp_path / "model.tar.gz"
+    sagemaker_training.pack_artifact(model_dir, archive)
+    with tarfile.open(archive, "r:gz") as bundle:
+        assert sorted(bundle.getnames()) == sorted(ARTIFACT_FILES)
+
+    (model_dir / ARTIFACT_FILES[0]).unlink()
+    with pytest.raises(FileNotFoundError, match=ARTIFACT_FILES[0]):
+        sagemaker_training.pack_artifact(model_dir, archive)

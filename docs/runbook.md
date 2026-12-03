@@ -106,10 +106,19 @@ uv run python scripts/start_training_job.py --register <job-name>   # once the j
 ```
 
 Registration records the job name and its validation average precision on the package, which
-waits as `PendingManualApproval`. Approve it in SageMaker Studio or with
-`aws sagemaker update-model-package`. Approval triggers the promotion Lambda, which publishes the
-artefact under `models/approved/<version>/`, points the scorer at it, and copies it to
-`models/approved/current/`, which the daily pipeline and the replay consumer read.
+waits as `PendingManualApproval`. While SageMaker Spot training is still waiting for its quota,
+register the model that `muletrace models train-final` wrote locally instead; its package says
+it was trained locally and carries the artefact's own metadata:
+
+```bash
+uv run python scripts/start_training_job.py --register-local artifacts/models/HI-Small \
+    --bucket <DataBucketName> --image-uri <TrainingImageUri>
+```
+
+Approve the package in SageMaker Studio or with `aws sagemaker update-model-package`. Approval
+triggers the promotion Lambda, which publishes the artefact under `models/approved/<version>/`,
+points the scorer at it, and copies it to `models/approved/current/`, which the daily pipeline
+and the replay consumer read.
 
 ## 3. Operate
 
