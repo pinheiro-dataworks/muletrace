@@ -207,19 +207,26 @@ are owner actions). The harness, gold set, adversarial suite and release gate ar
   deployment role at US$20, anomaly detection.
 - **Tear down:** `make teardown`.
 
-Nothing has been deployed yet: the AWS account setup is an owner action, so every figure about
-the deployed system below is marked as derived or not measured.
+The seven stacks were deployed on 2026-12-02 and exercised on 2026-12-03: two daily runs, the
+drift job, the score API at three memory sizes and the kill switch, all measured below. The model
+serving there was trained on the laptop and promoted through the registry; the SageMaker job waits
+for a Spot training quota on the account.
 
 ## 9. Cost and performance
 
 | Measure | Value | Status |
 |---|---:|---|
-| Cloud cost to date | US$0 | Measured (nothing deployed) |
+| Cloud cost to date | — | Not measured yet: billing data lags, the bill is read from Cost Explorer |
 | Scoring latency, in-process p50 / p99 | {{ serving_benchmark.latency_ms.p50 | f2 }} / {{ serving_benchmark.latency_ms.p99 | f2 }} ms | Measured locally |
 | Model artefact | {{ serving_benchmark.artifact_bytes | int }} bytes, loads in {{ serving_benchmark.artifact_load_ms | f2 }} ms | Measured locally |
-| Cost per 1,000 scores | about US$0.0013 plus US$0.0000133 per billed millisecond | Derived from published prices |
+| Score API at 1,024 MB, warm: API Gateway latency p50 / p99 | {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p50 }} / {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p99 }} ms | Measured on AWS |
+| Score API at 1,024 MB, cold start: initialisation / billed duration (p50) | {{ api_benchmark.runs[memory_mb=1024].cold_init_ms.p50 | int }} / {{ api_benchmark.runs[memory_mb=1024].cold_billed_ms.p50 | int }} ms | Measured on AWS |
+| Daily batch run, HI-Small (snapshot, features, scores) | {{ deployed_runs.daily_runs[as_of=2022-09-09].wall_s }} s for {{ deployed_runs.daily_runs[as_of=2022-09-09].output.feature_items | int }} accounts | Measured on AWS; snapshots and scores identical to the laptop's |
+| Kill switch: all functions throttled / restored | {{ kill_switch_test.after_kill.seconds_until_all_throttled }} s / {{ kill_switch_test.after_restore.seconds_until_restored }} s | Measured on AWS |
+| Cost per 1,000 scores | about US$0.0014 warm; compute alone US$0.024 if every request is cold | Derived from measured durations and published prices |
+| Cost per daily batch run | about US$0.21, 94% of it DynamoDB writes | Derived from measured usage and published prices |
 | Copilot model cost per case, upper bound | US$0.0048 | Derived from the token budget |
-| Deployed latency, cold start, cost per copilot case | — | Not measured yet |
+| Cost per copilot case | — | Not measured yet |
 
 Details and sources: [docs/cost.md](docs/cost.md), [docs/performance.md](docs/performance.md).
 
@@ -252,11 +259,11 @@ published number drifts from its source, and a commit-message check on authorshi
 
 - Synthetic data, ten days, one seed per model; no fairness analysis is possible on AMLworld.
 - Account age is measured from the start of the data; a real system must use the opening date.
-- The copilot's language-model results, deployed latency and cloud cost are not measured yet.
+- The copilot's language-model results and the cloud bill are not measured yet.
 - Risks and controls: [docs/threat_model.md](docs/threat_model.md).
 
 With two more weeks: run the Bedrock evaluation and calibrate the judge with human labels;
-deploy, measure latency and cost, and test the kill switch on purpose; try a pro-rata allocation
+train the registered model in SageMaker once the Spot quota is granted; try a pro-rata allocation
 rule in the tracer; replace window aggregates with richer graph-pattern features to close the gap
 to GFP + LightGBM.
 
