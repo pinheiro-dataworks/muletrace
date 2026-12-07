@@ -58,16 +58,82 @@ uses, with an in-memory feature store.
 | Artefact load time | 44.0 ms |
 | Latency p50 / p95 / p99 | 5.6 / 6.3 / 7.2 ms |
 
-This excludes the network, API Gateway, Lambda start-up and the DynamoDB read. Deployed
-latency, cold starts, the image size and memory tuning are measured after the first deployment
-(see the runbook); until then they are not reported.
+This excludes the network, API Gateway, Lambda start-up and the DynamoDB read; the deployed
+figures are in the next section.
+
+## Deployed on AWS (us-east-1)
+
+Measured on 2026-12-03 against the deployed stacks, with the HI-Small model trained locally by
+`muletrace models train-final` and promoted through the model registry (package version 1).
+
+### Score API
+
+From `scripts/benchmark_api.py`, written to
+[`docs/generated/api_benchmark.yaml`](generated/api_benchmark.yaml). For each memory size the
+script forced 5 cold starts (by changing an environment variable) and then sent 200 warm
+requests for accounts drawn from the 9 September snapshot, signed with SigV4 and paced under the
+API's 5 requests-per-second throttle. All 615 requests returned 200. Server-side latency is API
+Gateway's own `Latency` metric over the warm requests; billed duration, initialisation and peak
+memory come from Lambda's `REPORT` lines.
+
+| Memory | Warm API Gateway latency p50 / p95 / p99 | Warm billed duration p50 / p99 | Cold start: init / billed (p50) | Peak memory |
+|---:|---:|---:|---:|---:|
+| 512 MB | 45.7 / 59.3 / 63.0 ms | 16 / 27.1 ms | 671 / 2,552 ms | 160 MB |
+| 1,024 MB (deployed) | 42.8 / 56.4 / 73.6 ms | 11 / 20.1 ms | 668 / 1,661 ms | 160 MB |
+| 1,769 MB | 38.8 / 49.7 / 57.4 ms | 9 / 11 ms | 678 / 1,396 ms | 158 MB |
+
+Seen from the client, a warm request took about 530 ms at the median at every memory size. That
+figure is dominated by the distance between the laptop and us-east-1 and by a new TLS connection
+per request (the script does not reuse connections), so it says little about the service; a
+cold request took 2.1 s (1,769 MB) to 3.3 s (512 MB) at the median. A cold invocation also
+downloads the 1.5 MB model from S3 and loads it, which is why its billed duration exceeds the
+initialisation time. The function never used more than 160 MB, so 512 MB would serve the same
+traffic for less compute (see [`docs/cost.md`](cost.md)) at about 3 ms more API Gateway latency
+at the median; the deployed size is unchanged until that trade-off is decided.
+
+The scoring image is 280,254,405 bytes as stored in ECR, and the CI container job reports
+280 MB for the same build.
+
+### Daily batch and drift
+
+From `scripts/record_deployed_runs.py`, written to
+[`docs/generated/deployed_runs.yaml`](generated/deployed_runs.yaml). Both Lambda steps run with
+3,008 MB, the most a new account allows.
+
+| Run | Wall time | BuildSnapshot: duration / peak memory | ScoreAndPublish: duration / peak memory | Feature vectors written |
+|---|---:|---:|---:|---:|
+| 6 September 2022 | 366.8 s | 8.3 s / 1,142 MB | 350.1 s / 773 MB | 274,997 |
+| 9 September 2022 | 347.2 s | 52.1 s / 1,272 MB | 279.6 s / 667 MB | 250,313 |
+
+ScoreAndPublish writes one feature vector per account to DynamoDB and then scores the snapshot;
+how its time splits between the two was not measured. On 9 September, BuildSnapshot's
+initialisation exceeded Lambda's 10-second limit and was retried inside the invocation, and the
+step took 52.1 s; on 6 September its initialisation took 7.7 s and the step 8.3 s. Both runs
+succeeded. Peak memory stayed under half of the 3,008 MB available.
+
+**Parity.** The snapshots built in Lambda are identical to the laptop's cached snapshots for
+both days (250,313 and 274,997 accounts, 47 columns), and the cloud scores match the local model
+scoring the same snapshot: the largest raw-score difference over both days is 1.1 × 10⁻¹⁶ and
+the calibrated probabilities are equal. The drift Lambda's report for 9 September against
+6 September is
+identical to the locally generated one (score PSI 0.0196, no alerts); it ran in 2.7 s with a
+484 MB peak.
+
+### Cost kill switch
+
+From `scripts/exercise_kill_switch.py`, written to
+[`docs/generated/kill_switch_test.yaml`](generated/kill_switch_test.yaml). A message published
+to the kill-switch topic, as AWS Budgets would send, set the reserved concurrency of all six
+functions to zero within 4.3 s; the score API then answered 503 and both schedules were
+disabled. Invoking the function with `{"action": "restore"}` put every function's concurrency
+back within 1.5 s, and the score API answered 200 again.
 
 ## Budgets
 
 | Metric | Target | Status |
 |---|---|---|
 | Feature build, HI-Small, laptop | Under 10 minutes, under 8 GB RAM | **Met**: 28.2 s, 2,495 MiB |
-| Score lookup, warm Lambda | p99 under 250 ms | Not yet measured: needs a deployment. In-process p99 is 7.2 ms |
-| Lambda image | Under 300 MB | Not yet measured locally (Docker unavailable); the CI container job records it |
+| Score lookup, warm Lambda | p99 under 250 ms | **Met**: API Gateway latency p99 73.6 ms at the deployed 1,024 MB; billed duration p99 20.1 ms |
+| Lambda image | Under 300 MB | **Met**: 280 MB (CI container job); 280,254,405 bytes in ECR |
 | Copilot | p95 under 30 s and under US$0.01 per case | Measured in week 4 |
 | Full eval run | Under US$1 | Measured in week 4 |

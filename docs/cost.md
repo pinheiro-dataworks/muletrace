@@ -9,7 +9,7 @@ API offer files; their publication dates are given so they can be checked again.
 
 | Item | Cost | Status |
 |---|---:|---|
-| AWS (all services) | US$0 | **Measured**: nothing has been deployed and Bedrock has not been called. The account setup is an owner action (`docs/runbook.md`). |
+| AWS (all services) | — | **Not measured yet**: the stacks were deployed on 2026-12-02 and exercised on 2026-12-03 (two daily runs, the drift job, the score API benchmark and the kill-switch test; see [`docs/performance.md`](performance.md)). Billing data lags by hours, so the bill is read from Cost Explorer afterwards. Bedrock has not been called. |
 | Kaggle, BCB open data, GitHub Actions | US$0 | **Measured**: public data and the free tier of a public repository |
 | Laptop compute | not priced | Times and peak memory are in [`docs/performance.md`](performance.md) |
 
@@ -48,13 +48,38 @@ half a read request unit.
 | HTTP API requests | 0.001 | **Derived** |
 | Lambda requests | 0.0002 | **Derived** |
 | DynamoDB reads (500 read request units) | 0.0000625 | **Derived** |
-| Lambda compute | 0.0000133 per billed millisecond of a warm invocation | **Derived formula**; the deployed duration is **not measured yet** |
+| Lambda compute, warm (11.6 ms mean billed duration) | 0.000155 | **Derived from a measured duration** |
 
-So the fixed part is about US$0.0013 per 1,000 scores, plus US$0.0000133 for every billed
-millisecond. The in-process scoring time is 5.6 ms at the median (`docs/performance.md`), but a
-deployed invocation also includes the DynamoDB round trip and Lambda's own overhead, so the
-billed duration will be higher; it is reported after the first deployment, together with cold
-starts. The Lambda free tier is not counted.
+So 1,000 warm scores cost about US$0.0014: US$0.0013 for requests and reads, plus US$0.0000133
+for every billed millisecond at 1,024 MB. The mean billed duration of a warm invocation was
+measured on the deployed function
+([`docs/generated/api_benchmark.yaml`](generated/api_benchmark.yaml)). A cold invocation costs
+far more: its billed duration includes initialisation and the model download, 1,775.8 ms on
+average at 1,024 MB, so the compute alone would be US$0.024 per 1,000 if every request were
+cold. With requests minutes apart, as in a demo, most invocations are cold.
+
+The memory size changes only the compute part. Per 1,000 warm requests it is US$0.000117 at
+512 MB (17.6 ms mean), US$0.000155 at 1,024 MB and US$0.000219 at 1,769 MB (9.5 ms mean); per
+1,000 cold requests it is US$0.017, US$0.024 and US$0.031. 512 MB is the cheapest, and the
+function peaks at 160 MB. The Lambda free tier is not counted.
+
+## 3a. Cost per daily batch run
+
+One run of the daily workflow builds a snapshot, writes one feature vector per account to
+DynamoDB and scores the snapshot. Its billed Lambda time and the write capacity it consumed were
+measured ([`docs/generated/deployed_runs.yaml`](generated/deployed_runs.yaml)); the cost is
+derived from the prices in section 2.
+
+| Run | Lambda (3,008 MB) | DynamoDB writes | Total | Status |
+|---|---:|---:|---:|---|
+| 6 September 2022 (274,997 vectors) | 366.0 billed s → US$0.0143 | 338,142 write units → US$0.2113 | US$0.23 | **Derived from measured usage** |
+| 9 September 2022 (250,313 vectors) | 335.9 billed s → US$0.0132 | 313,240 write units → US$0.1958 | US$0.21 | **Derived from measured usage** |
+
+The DynamoDB writes are about 94% of a run's cost: each vector takes 1.23 to 1.25 write units
+on average, because some vectors are larger than 1 KB. Step Functions state transitions and S3
+requests are not counted. With the schedule enabled every day, the batch path alone would come
+to roughly US$6 to US$7 for 30 runs, inside the US$15 budget but its largest item; writing only
+the vectors that changed since the previous day would be the first saving to measure.
 
 ## 4. Cost per copilot case
 
