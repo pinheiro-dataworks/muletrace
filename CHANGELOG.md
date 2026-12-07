@@ -29,6 +29,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `docs/eval_report.md` section 15, "The deployed system": the score API, daily runs, drift job,
   kill switch and cost, rendered from the generated measurement files, so every public number is
   in the evaluation report. `docs/audits/deployment.md` audits the first deployment.
+- The copilot evaluation measures guardrail cost: Bedrock calls enable the guardrail trace, the
+  runner prices the text units it reports with `guardrail_prices` from `configs/copilot.yaml`,
+  and the report gives model and guardrail cost per case apart, the units per policy and any
+  unit kind left unpriced. The cost gate uses their sum.
 - First deployed measurements in `docs/performance.md`, `docs/cost.md` and the README: score
   API latency and cold starts per memory size, daily-run duration and cost, parity with the
   laptop, and the kill-switch test.

@@ -15,6 +15,17 @@ prices:
   amazon.nova-micro-v1:0: {input_per_1k: 0.000035, output_per_1k: 0.00014}
   amazon.nova-lite-v1:0: {input_per_1k: 0.00006, output_per_1k: 0.00024}
 
+# Guardrail prices, US dollars per 1,000 text units, keyed by the GuardrailUsage fields that
+# Converse reports in its guardrail trace. A text unit is up to 1,000 characters, counted once
+# per policy that evaluates it. The offer file lists sensitive-information units at US$0 and at
+# US$0.10; the trace reports free and billable units separately.
+guardrail_price_source: "AWS Price List API, AmazonBedrock offer file for us-east-1, publication 2026-11-11T01:30:37Z"
+guardrail_prices:
+  contentPolicyUnits: 0.15
+  topicPolicyUnits: 0.15
+  sensitiveInformationPolicyUnits: 0.10
+  sensitiveInformationPolicyFreeUnits: 0.0
+
 # A case that needs more tokens than this stops and counts as failed.
 token_budget_per_case: 20000
 max_tool_rounds: 4

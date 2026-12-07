@@ -2,13 +2,15 @@
 
 Agents talk to a :class:`ModelClient`. The Bedrock client sends the Converse request (with tool
 definitions and, when configured, a Bedrock guardrail) and returns the text, the tool calls and
-the token usage. Cost is computed from configured prices, never estimated afterwards.
+the token usage, plus the text units the guardrail processed, which Bedrock reports in the
+guardrail trace. Cost is computed from configured prices, never estimated afterwards.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -24,6 +26,32 @@ class ModelPrice(StrictModel):
     output_per_1k: float = Field(ge=0)
 
 
+def guardrail_units(trace: Mapping[str, Any] | None) -> Counter[str]:
+    """Text units per guardrail policy, summed over the input and output assessments.
+
+    ``trace`` is the ``trace.guardrail`` object of a Converse response with guardrail tracing
+    enabled. Keys are Bedrock's ``GuardrailUsage`` fields, such as ``contentPolicyUnits``.
+    """
+    units: Counter[str] = Counter()
+    if not trace:
+        return units
+    assessments = list(trace.get("inputAssessment", {}).values())
+    for outputs in trace.get("outputAssessments", {}).values():
+        assessments.extend(outputs)
+    for assessment in assessments:
+        usage = assessment.get("invocationMetrics", {}).get("usage", {})
+        units.update({name: int(value) for name, value in usage.items() if value})
+    return units
+
+
+def guardrail_cost(units: Mapping[str, int], prices_per_1k: Mapping[str, float]) -> float:
+    """US dollars for the priced guardrail units; unpriced kinds are left to the caller."""
+    return (
+        sum(count * prices_per_1k[name] for name, count in units.items() if name in prices_per_1k)
+        / 1000
+    )
+
+
 @dataclass
 class ModelReply:
     """One model turn."""
@@ -34,6 +62,7 @@ class ModelReply:
     output_tokens: int = 0
     latency_ms: float = 0.0
     guardrail_intervened: bool = False
+    guardrail_units: Counter[str] = field(default_factory=Counter)
     raw_message: dict[str, Any] = field(default_factory=dict)
 
 
@@ -54,14 +83,20 @@ class ModelClient(Protocol):
 
 @dataclass
 class Usage:
-    """Token and cost accounting for one case."""
+    """Token and cost accounting for one case.
+
+    ``cost_usd`` is the model cost; ``guardrail_cost_usd`` is set by whoever knows the guardrail
+    prices (the evaluation runner), from ``guardrail_units``.
+    """
 
     input_tokens: int = 0
     output_tokens: int = 0
     calls: int = 0
     latency_ms: float = 0.0
     guardrail_interventions: int = 0
+    guardrail_units: Counter[str] = field(default_factory=Counter)
     cost_usd: float = 0.0
+    guardrail_cost_usd: float = 0.0
 
     def add(self, reply: ModelReply, price: ModelPrice | None) -> None:
         """Accumulate one reply."""
@@ -70,6 +105,7 @@ class Usage:
         self.calls += 1
         self.latency_ms += reply.latency_ms
         self.guardrail_interventions += int(reply.guardrail_intervened)
+        self.guardrail_units.update(reply.guardrail_units)
         if price is not None:
             self.cost_usd += (
                 reply.input_tokens * price.input_per_1k + reply.output_tokens * price.output_per_1k
@@ -79,6 +115,11 @@ class Usage:
     def total_tokens(self) -> int:
         """Input plus output tokens."""
         return self.input_tokens + self.output_tokens
+
+    @property
+    def total_cost_usd(self) -> float:
+        """Model plus guardrail cost."""
+        return self.cost_usd + self.guardrail_cost_usd
 
 
 @dataclass
@@ -107,9 +148,11 @@ class BedrockClient:
         if tools:
             request["toolConfig"] = {"tools": [{"toolSpec": spec} for spec in tools]}
         if self.guardrail_id:
+            # The trace carries the text units the guardrail is billed for.
             request["guardrailConfig"] = {
                 "guardrailIdentifier": self.guardrail_id,
                 "guardrailVersion": self.guardrail_version,
+                "trace": "enabled",
             }
         started = time.perf_counter()
         response = self.runtime.converse(**request)
@@ -122,6 +165,7 @@ class BedrockClient:
             output_tokens=int(response["usage"]["outputTokens"]),
             latency_ms=latency,
             guardrail_intervened=response.get("stopReason") == "guardrail_intervened",
+            guardrail_units=guardrail_units(response.get("trace", {}).get("guardrail")),
             raw_message=message,
         )
 

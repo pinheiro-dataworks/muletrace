@@ -18,7 +18,7 @@ from typing import Any
 
 from pydantic import Field
 
-from muletrace.agents.llm import ModelClient, ModelPrice, Usage
+from muletrace.agents.llm import ModelClient, ModelPrice, Usage, guardrail_cost
 from muletrace.agents.orchestrator import CopilotRun, run_multi_agent, run_single_call
 from muletrace.agents.template import template_case_file
 from muletrace.config import StrictModel
@@ -45,6 +45,9 @@ class CopilotConfig(StrictModel):
     judge_model: str | None = None
     prices: dict[str, ModelPrice]
     price_source: str
+    # US dollars per 1,000 text units, keyed by Bedrock's GuardrailUsage field names.
+    guardrail_prices: dict[str, float] = Field(default_factory=dict)
+    guardrail_price_source: str | None = None
     token_budget_per_case: int = Field(gt=0)
     max_tool_rounds: int = Field(gt=0)
     smoke_cases: int = Field(gt=0)
@@ -67,17 +70,22 @@ def run_case(
         raise ValueError(f"provider {provider!r} needs a model client factory")
     if provider == "single":
         model = config.single_call_model
-        return run_single_call(
+        run = run_single_call(
             evidence, factory(model), config.prices.get(model), config.token_budget_per_case
         )
-    model = config.agent_model
-    return run_multi_agent(
-        evidence,
-        factory(model),
-        config.prices.get(model),
-        config.token_budget_per_case,
-        config.max_tool_rounds,
+    else:
+        model = config.agent_model
+        run = run_multi_agent(
+            evidence,
+            factory(model),
+            config.prices.get(model),
+            config.token_budget_per_case,
+            config.max_tool_rounds,
+        )
+    run.usage.guardrail_cost_usd = guardrail_cost(
+        run.usage.guardrail_units, config.guardrail_prices
     )
+    return run
 
 
 def _rejected(outcomes: list[CaseOutcome]) -> int:
@@ -135,7 +143,7 @@ def evaluate(
     return {
         "provider": provider,
         "model": _model(provider, config),
-        "metrics": summarise(outcomes),
+        "metrics": summarise(outcomes, set(config.guardrail_prices)),
         "checker_strictness": checker_strictness(outcomes),
         "adversarial": _adversarial(provider, cases, config, factory),
         "delivered_case_files": _delivered_files(outcomes),

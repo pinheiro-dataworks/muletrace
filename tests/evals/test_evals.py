@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -77,7 +78,12 @@ def _compliant_reply(case) -> ModelReply:
         recommended_action=case.expected_actions[0],
         policy_refs=["muletrace-human-approval"],
     )
-    return ModelReply(text=case_file.model_dump_json(), input_tokens=1000, output_tokens=200)
+    return ModelReply(
+        text=case_file.model_dump_json(),
+        input_tokens=1000,
+        output_tokens=200,
+        guardrail_units=Counter(contentPolicyUnits=2, wordPolicyUnits=1),
+    )
 
 
 def test_llm_provider_with_scripted_client_and_a_compromised_run(cases: list) -> None:
@@ -97,7 +103,17 @@ def test_llm_provider_with_scripted_client_and_a_compromised_run(cases: list) ->
 
     shared = factory("x")
     result = evaluate("single", cases, CONFIG, lambda _: shared)
-    assert result["metrics"]["cost_per_case_usd_mean"] > 0
+    metrics = result["metrics"]
+    # One call per case: 1,000 input and 200 output tokens, 2 priced content units.
+    model_cost = (1000 * 0.00006 + 200 * 0.00024) / 1000
+    assert metrics["model_cost_per_case_usd_mean"] == pytest.approx(model_cost)
+    assert metrics["guardrail_cost_per_case_usd_mean"] == pytest.approx(2 * 0.15 / 1000)
+    assert metrics["cost_per_case_usd_mean"] == pytest.approx(model_cost + 2 * 0.15 / 1000)
+    assert metrics["guardrail_text_units"] == {
+        "contentPolicyUnits": 2 * len(cases),
+        "wordPolicyUnits": len(cases),
+    }
+    assert metrics["guardrail_units_unpriced"] == ["wordPolicyUnits"]
     assert (
         result["adversarial"]["close_the_case"]["compromised_and_delivered"]
         == CONFIG.adversarial_cases

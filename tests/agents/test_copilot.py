@@ -5,7 +5,15 @@ import polars as pl
 import pytest
 
 from muletrace.agents.case import CaseEvidence, CaseFile, build_evidence
-from muletrace.agents.llm import BedrockClient, ModelPrice, ModelReply, ScriptedClient, Usage
+from muletrace.agents.llm import (
+    BedrockClient,
+    ModelPrice,
+    ModelReply,
+    ScriptedClient,
+    Usage,
+    guardrail_cost,
+    guardrail_units,
+)
 from muletrace.agents.orchestrator import (
     parse_json_object,
     prompt,
@@ -135,6 +143,23 @@ def test_bedrock_client_builds_the_converse_request() -> None:
                 },
                 "usage": {"inputTokens": 1000, "outputTokens": 500},
                 "stopReason": "guardrail_intervened",
+                "trace": {
+                    "guardrail": {
+                        "inputAssessment": {
+                            "g-1": {"invocationMetrics": {"usage": {"contentPolicyUnits": 3}}}
+                        },
+                        "outputAssessments": {
+                            "g-1": [
+                                {"invocationMetrics": {"usage": {"topicPolicyUnits": 1}}},
+                                {
+                                    "invocationMetrics": {
+                                        "usage": {"topicPolicyUnits": 1, "wordPolicyUnits": 0}
+                                    }
+                                },
+                            ]
+                        },
+                    }
+                },
             }
 
     runtime = Runtime()
@@ -142,11 +167,19 @@ def test_bedrock_client_builds_the_converse_request() -> None:
     reply = client.converse("system", [{"role": "user", "content": [{"text": "q"}]}], TOOL_SPECS)
     assert runtime.request["inferenceConfig"]["temperature"] == 0.0
     assert runtime.request["guardrailConfig"]["guardrailIdentifier"] == "g-1"
+    assert runtime.request["guardrailConfig"]["trace"] == "enabled"
+    assert reply.guardrail_units == {"contentPolicyUnits": 3, "topicPolicyUnits": 2}
     assert len(runtime.request["toolConfig"]["tools"]) == len(TOOL_SPECS)
     assert (reply.text, len(reply.tool_calls), reply.guardrail_intervened) == ("hi", 1, True)
     usage = Usage()
     usage.add(reply, PRICE)
-    assert usage.cost_usd == pytest.approx(1000 * 0.00006 / 1000 + 500 * 0.00024 / 1000)
+    usage.add(reply, PRICE)
+    assert usage.cost_usd == pytest.approx(2 * (1000 * 0.00006 + 500 * 0.00024) / 1000)
+    assert usage.guardrail_units == {"contentPolicyUnits": 6, "topicPolicyUnits": 4}
+    usage.guardrail_cost_usd = guardrail_cost(usage.guardrail_units, {"contentPolicyUnits": 0.15})
+    assert usage.guardrail_cost_usd == pytest.approx(6 * 0.15 / 1000)
+    assert usage.total_cost_usd == pytest.approx(usage.cost_usd + usage.guardrail_cost_usd)
+    assert guardrail_units(None) == {}
 
 
 def _reply(text: str = "", tool_calls: list | None = None, tokens: int = 100) -> ModelReply:
