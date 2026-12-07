@@ -91,7 +91,11 @@ def model_package_request(
     metrics: dict[str, float | int | str],
     description: str,
 ) -> dict[str, Any]:
-    """``CreateModelPackage`` parameters; the package waits for manual approval."""
+    """``CreateModelPackage`` parameters; the package waits for manual approval.
+
+    No ``Tags``: a package version takes its tags from the model package group, and SageMaker
+    rejects a request that supplies its own.
+    """
     return {
         "ModelPackageGroupName": group_name,
         "ModelPackageDescription": description,
@@ -102,7 +106,6 @@ def model_package_request(
         },
         "ModelApprovalStatus": APPROVAL_PENDING,
         "CustomerMetadataProperties": {key: str(value) for key, value in metrics.items()},
-        "Tags": [PROJECT_TAG],
     }
 
 
