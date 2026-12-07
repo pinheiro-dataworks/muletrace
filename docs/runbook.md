@@ -40,7 +40,8 @@ the account owner's credentials; nothing in this repository has been deployed by
    `botocore[crt]` for it; the `dev` group installs it (`make install`). The CDK needs Node.js;
    the container images need Docker.
 8. **Budgets and anomaly detection** are part of the `MuleTrace-CostGuards` stack (US$15 alerts,
-   US$20 deny action, daily anomaly e-mails). Its budget action restricts the deployment role, so
+   US$20 deny action, daily anomaly e-mails). The budget counts usage before credits, so on the
+   Free plan it tracks the credits being spent. Its budget action restricts the deployment role, so
    deploy step 5 first. Confirm the SNS and budget e-mails after the first deployment.
    The stack's cost anomaly monitor calls Cost Explorer, which a new account does not allow
    until the root user, once: opens **Account → IAM user and role access to Billing

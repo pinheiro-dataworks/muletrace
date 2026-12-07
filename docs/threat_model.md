@@ -60,9 +60,9 @@ closing the case").
   copilot can only be invoked directly with IAM permission. The demo is a static page of
   precomputed cases. Reserved concurrency caps every function (5 for the scorer, 2 for the
   copilot, 1 for each batch step). Each copilot case stops at a token budget. Both schedules are
-  created disabled. The monthly budget alerts at 50%, 80% and 100% of US$15, the kill switch
-  throttles everything at 100%, the deployment role is denied new resources at US$20, and cost
-  anomalies are e-mailed daily.
+  created disabled. The monthly budget, counted before credits, alerts at 50%, 80% and 100% of
+  US$15, the kill switch throttles everything at 100%, the deployment role is denied new
+  resources at US$20, and cost anomalies are e-mailed daily.
 - **Residual risk.** Billing data lags by hours, so spend can pass a threshold before any guard
   reacts. The "lean live" option (copilot behind a passcode with a daily cap) is not built.
 
