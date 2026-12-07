@@ -5,6 +5,10 @@ and SNS alerts at 50% (actual), 80% (forecast) and 100% (actual) of US$15, where
 switch also stops every function and schedule; at US$20 a budget
 action attaches a deny policy to the deployment role so nothing new can be created; and Cost
 Anomaly Detection watches every service for unusual daily spend.
+
+The budget counts usage before credits. On the AWS Free plan, usage is paid from the sign-up
+credits; a budget net of credits reads zero until they run out, so no alert, kill switch or deny
+action would ever fire while the credits are being spent.
 """
 
 from __future__ import annotations
@@ -65,6 +69,8 @@ class CostGuardsStack(Stack):
                 budget_type="COST",
                 time_unit="MONTHLY",
                 budget_limit=budgets.CfnBudget.SpendProperty(amount=MONTHLY_BUDGET_USD, unit="USD"),
+                # Gross usage: credits must not hide spend from the guards (module docstring).
+                cost_types=budgets.CfnBudget.CostTypesProperty(include_credit=False),
             ),
             notifications_with_subscribers=[
                 _notification(50, "ACTUAL", alert_email),

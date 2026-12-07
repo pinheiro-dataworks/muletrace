@@ -48,6 +48,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The monthly budget counts usage before credits. Net of credits, it read US$0.0 on the AWS Free
+  plan while the sign-up credits paid for the deployment, so its alerts, the kill switch and the
+  US$20 deny action could not fire until the credits ran out.
 - Registering a model no longer fails with "Tags are not supported in Model Package versions":
   a package version takes its tags from the model package group, which the training stack
   already tags.

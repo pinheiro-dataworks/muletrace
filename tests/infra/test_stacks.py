@@ -76,7 +76,13 @@ def test_cost_guards(stacks: dict[str, object]) -> None:
     template = Template.from_stack(stacks["MuleTrace-CostGuards"])
     template.has_resource_properties(
         "AWS::Budgets::Budget",
-        {"Budget": {"BudgetLimit": {"Amount": 15, "Unit": "USD"}}},
+        {
+            "Budget": {
+                "BudgetLimit": {"Amount": 15, "Unit": "USD"},
+                # Credits would hide the spend they pay for from every guard.
+                "CostTypes": {"IncludeCredit": False},
+            }
+        },
     )
     template.has_resource_properties(
         "AWS::Budgets::BudgetsAction",
