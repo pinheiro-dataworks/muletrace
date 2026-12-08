@@ -216,7 +216,7 @@ for a Spot training quota on the account.
 
 | Measure | Value | Status |
 |---|---:|---|
-| Cloud cost to date | — | Not measured yet: billing data lags, the bill is read from Cost Explorer |
+| Cloud cost to date (2026-11-27 to 2026-12-08) | US$0.44, of which DynamoDB US$0.41 | Measured in Cost Explorer, before credits; see [docs/cost.md](docs/cost.md) |
 | Scoring latency, in-process p50 / p99 | {{ serving_benchmark.latency_ms.p50 | f2 }} / {{ serving_benchmark.latency_ms.p99 | f2 }} ms | Measured locally |
 | Model artefact | {{ serving_benchmark.artifact_bytes | int }} bytes, loads in {{ serving_benchmark.artifact_load_ms | f2 }} ms | Measured locally |
 | Score API at 1,024 MB, warm: API Gateway latency p50 / p99 | {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p50 }} / {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p99 }} ms | Measured on AWS |
@@ -259,7 +259,8 @@ published number drifts from its source, and a commit-message check on authorshi
 
 - Synthetic data, ten days, one seed per model; no fairness analysis is possible on AMLworld.
 - Account age is measured from the start of the data; a real system must use the opening date.
-- The copilot's language-model results and the cloud bill are not measured yet.
+- The copilot's language-model results are not measured yet: the AWS account refuses Bedrock
+  model invocations.
 - Risks and controls: [docs/threat_model.md](docs/threat_model.md).
 
 With two more weeks: run the Bedrock evaluation and calibrate the judge with human labels;

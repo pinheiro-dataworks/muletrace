@@ -24,6 +24,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   drift report against the laptop's.
 - `scripts/exercise_kill_switch.py` triggers the deployed kill switch through its topic, checks
   that the score API is refused, restores it and records the timings.
+- The AWS cost to date, read from Cost Explorer before credits, in `docs/cost.md` and the
+  README: US$0.44 from 2026-11-27 to 2026-12-08, US$0.41 of it DynamoDB.
 - First deployed measurements in `docs/performance.md`, `docs/cost.md` and the README: score
   API latency and cold starts per memory size, daily-run duration and cost, parity with the
   laptop, and the kill-switch test.

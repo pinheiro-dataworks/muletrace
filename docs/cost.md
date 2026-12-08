@@ -9,9 +9,30 @@ API offer files; their publication dates are given so they can be checked again.
 
 | Item | Cost | Status |
 |---|---:|---|
-| AWS (all services) | — | **Not measured yet**: the stacks were deployed on 2026-12-02 and exercised on 2026-12-03 (two daily runs, the drift job, the score API benchmark and the kill-switch test; see [`docs/performance.md`](performance.md)). Billing data lags by hours, so the bill is read from Cost Explorer afterwards. Bedrock has not been called. |
+| AWS (all services), 2026-11-27 to 2026-12-08 | US$0.44 | **Measured**: Cost Explorer, before credits (see below) |
 | Kaggle, BCB open data, GitHub Actions | US$0 | **Measured**: public data and the free tier of a public repository |
 | Laptop compute | not priced | Times and peak memory are in [`docs/performance.md`](performance.md) |
+
+The AWS figure covers the account's whole life up to 2026-12-08: setup from 2026-11-27, the
+deployment on 2026-12-02 and its exercise on 2026-12-03 (two daily runs, the drift job, the score
+API benchmark and the kill-switch test; see [`docs/performance.md`](performance.md)). It was read
+on 2026-12-08 from Cost Explorer (unblended cost, monthly, grouped by service, charge type
+`Credit` excluded so that usage paid by credits shows), and December is still an estimate there.
+
+| Service | November 2026 | December 2026 |
+|---|---:|---:|
+| DynamoDB | — | US$0.41 |
+| ECR (container images) | US$0.00 | US$0.02 |
+| Every other service (S3, Lambda, API Gateway, Step Functions, SQS, SNS, CloudWatch, X-Ray, KMS, CloudFormation, CloudShell, Budgets, tax) | US$0.00 | US$0.00 |
+| **Total** | **US$0.00** | **US$0.43** |
+
+The services add up to US$0.44 over the period; Cost Explorer rounds each cell. DynamoDB is
+almost all of it, and it agrees with the write cost derived for the two daily runs in section 3a
+(US$0.2113 + US$0.1958). The account is on the AWS Free plan, where usage is paid from credits:
+`aws freetier get-account-plan-state` reported US$159.57 of credits left on 2026-12-07, out of
+US$160 received (US$100 at sign-up and three activities of US$20 each). Bedrock has not been
+called: the account's model invocations are refused ("Access to Bedrock models is not allowed
+for this account").
 
 The cost guards are in place before anything is deployed: a US$15 monthly budget with alerts at
 50%, 80% (forecast) and 100%, the kill switch at 100%, a deny policy on the deployment role at
