@@ -36,7 +36,9 @@ for this account").
 
 The cost guards are in place before anything is deployed: a US$15 monthly budget with alerts at
 50%, 80% (forecast) and 100%, the kill switch at 100%, a deny policy on the deployment role at
-US$20, and daily cost-anomaly e-mails (`MuleTrace-CostGuards`, `MuleTrace-Monitoring`).
+US$20, and daily cost-anomaly e-mails (`MuleTrace-CostGuards`, `MuleTrace-Monitoring`). The
+budget counts usage before credits. Until 2026-12-07 it was net of credits, and on the Free plan
+it read US$0.0 while the sign-up credits paid for the deployment, so no guard could have fired.
 
 ## 2. Prices used
 
