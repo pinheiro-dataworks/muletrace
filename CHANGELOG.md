@@ -67,6 +67,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   GitHub's immutable claim format.
 - The Pages workflow can check out the repository again: its job-level permissions now
   include `contents: read`.
+- `filelock`, a development dependency of `pre-commit` and `pip-audit`, moves from 4.2.9 to
+  4.4.0, which fixes the 30 advisories `pip-audit` reported against 4.2.9.
 
 ## [1.0.0] - 2026-11-14
 
