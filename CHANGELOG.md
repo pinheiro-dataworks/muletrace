@@ -73,6 +73,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `filelock`, a development dependency of `pre-commit` and `pip-audit`, moves from 4.2.9 to
   4.4.0, which fixes the 30 advisories `pip-audit` reported against 4.2.9.
 
+### Security
+
+- CVE-2026-92786 in LightGBM 4.7.0, the latest release, is accepted until a fix ships. It
+  needs a crafted model file, and the scorer loads only approved models from a private bucket.
+  `pip-audit` ignores that one advisory; `docs/threat_model.md`, section 7, records the reasoning.
+
 ## [1.0.0] - 2026-11-14
 
 Week 5: operations, documentation and release.
