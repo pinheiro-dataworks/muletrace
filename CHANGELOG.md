@@ -26,6 +26,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   that the score API is refused, restores it and records the timings.
 - The AWS cost to date, read from Cost Explorer before credits, in `docs/cost.md` and the
   README: US$0.44 from 2026-11-27 to 2026-12-08, US$0.41 of it DynamoDB.
+- `docs/eval_report.md` section 15, "The deployed system": the score API, daily runs, drift job,
+  kill switch and cost, rendered from the generated measurement files, so every public number is
+  in the evaluation report. `docs/audits/deployment.md` audits the first deployment.
 - First deployed measurements in `docs/performance.md`, `docs/cost.md` and the README: score
   API latency and cold starts per memory size, daily-run duration and cost, parity with the
   laptop, and the kill-switch test.
