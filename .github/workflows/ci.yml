@@ -112,7 +112,9 @@ jobs:
       - name: Static security analysis
         run: uv run bandit -q -c pyproject.toml -r src
       - name: Known-vulnerable packages
-        run: uv run pip-audit --skip-editable
+        # CVE-2026-92786 (LightGBM <= 4.7.0, no fixed release yet) is accepted in
+        # docs/threat_model.md, section 7. Remove the exception when a fix ships.
+        run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-92786
       - name: Secrets (full history)
         # The container scans every commit; the marketplace action breaks on a
         # first push because it diffs against the root commit's parent.
