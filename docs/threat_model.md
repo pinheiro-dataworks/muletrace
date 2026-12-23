@@ -97,6 +97,14 @@ closing the case").
   escape its folder. Every promoted version stays under its own prefix, so rollback is a
   re-approval.
 - **Residual risk.** Approval is a single person's action; there is no second reviewer.
+- **Accepted advisory.** LightGBM up to 4.7.0, the latest release, does not validate a text
+  model's tree arrays when it loads them, so a crafted model file can write out of bounds when
+  the scorer computes SHAP contributions (CVE-2026-92786, GHSA-fhjh-xqqj-cjf5). The scorer and
+  the daily pipeline load only the model that the promotion Lambda copies after an approval in
+  the registry, from a private bucket. Exploiting it therefore needs write access to that bucket
+  or an approved crafted model: an attacker who has either already controls the scores.
+  `pip-audit` ignores this one advisory, in CI and in `make quality`, until a fixed release
+  ships; the exception is removed then.
 
 ## Out of scope
 

@@ -42,7 +42,7 @@ quality:  ## Complexity, dead code, dependency and security checks
 	$(UV) run vulture
 	$(UV) run deptry src
 	$(UV) run bandit -q -c pyproject.toml -r src
-	$(UV) run pip-audit --skip-editable
+	$(UV) run pip-audit --skip-editable --ignore-vuln CVE-2026-92786  # docs/threat_model.md, section 7
 
 .PHONY: all
 all: install data baseline features experiments model reports  ## From a fresh clone to a trained, evaluated model
