@@ -329,7 +329,56 @@ further from the reference every day. It is kept in the report and left out of a
 model card lists the underlying limitation: part of what the model learned about new accounts is
 an artefact of the data window.
 
-## 15. Limitations of this evaluation
+## 15. The deployed system
+
+The seven stacks ran on AWS (us-east-1) on 2 and 3 December 2026 with the model trained on the
+laptop and promoted through the SageMaker model registry. The numbers below come from
+`scripts/benchmark_api.py`, `scripts/record_deployed_runs.py` and
+`scripts/exercise_kill_switch.py`; `docs/performance.md` and `docs/cost.md` explain how each was
+measured.
+
+**Score API** ({{ api_benchmark.dataset }}, as-of {{ api_benchmark.as_of }}): {{ api_benchmark.cold_starts_per_size | int }} forced cold starts and
+{{ api_benchmark.warm_requests_per_size | int }} warm requests per memory size, through the HTTP API with IAM authorisation, Lambda
+(arm64) and DynamoDB. Client times are taken on the operator's laptop, outside AWS, so
+they include the network round trip to us-east-1; API Gateway latency is the server-side time.
+
+| Memory | Warm API Gateway latency p50 / p99 (ms) | Warm billed p50 (ms) | Cold start: initialisation / billed p50 (ms) | Cold client p50 (ms) | Warm client p50 (ms) | Peak memory (MB) |
+|---|---:|---:|---:|---:|---:|---:|
+| 512 MB | {{ api_benchmark.runs[memory_mb=512].warm_api_gateway_ms.Latency.p50 }} / {{ api_benchmark.runs[memory_mb=512].warm_api_gateway_ms.Latency.p99 }} | {{ api_benchmark.runs[memory_mb=512].warm_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=512].cold_init_ms.p50 | int }} / {{ api_benchmark.runs[memory_mb=512].cold_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=512].cold_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=512].warm_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=512].max_memory_used_mb | int }} |
+| 1,024 MB | {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p50 }} / {{ api_benchmark.runs[memory_mb=1024].warm_api_gateway_ms.Latency.p99 }} | {{ api_benchmark.runs[memory_mb=1024].warm_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1024].cold_init_ms.p50 | int }} / {{ api_benchmark.runs[memory_mb=1024].cold_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1024].cold_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1024].warm_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1024].max_memory_used_mb | int }} |
+| 1,769 MB | {{ api_benchmark.runs[memory_mb=1769].warm_api_gateway_ms.Latency.p50 }} / {{ api_benchmark.runs[memory_mb=1769].warm_api_gateway_ms.Latency.p99 }} | {{ api_benchmark.runs[memory_mb=1769].warm_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1769].cold_init_ms.p50 | int }} / {{ api_benchmark.runs[memory_mb=1769].cold_billed_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1769].cold_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1769].warm_client_ms.p50 | int }} | {{ api_benchmark.runs[memory_mb=1769].max_memory_used_mb | int }} |
+
+The scoring image is {{ deployed_runs.scorer_image.ecr_size_bytes | int }} bytes in Amazon ECR.
+
+**Daily batch runs** (Step Functions: snapshot, features to DynamoDB, scores to S3), compared with
+the laptop's cached snapshots and the local model:
+
+| As-of day | Accounts | Wall time (s) | Billed: snapshot / score (ms) | Peak memory: snapshot / score (MB) | DynamoDB write units | Scores matched | Largest probability difference |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6 Sep | {{ deployed_runs.daily_runs[as_of=2022-09-06].output.feature_items | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].wall_s }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].steps.BuildSnapshot.reports[0].billed_ms | int }} / {{ deployed_runs.daily_runs[as_of=2022-09-06].steps.ScoreAndPublish.reports[0].billed_ms | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].steps.BuildSnapshot.reports[0].max_memory_mb | int }} / {{ deployed_runs.daily_runs[as_of=2022-09-06].steps.ScoreAndPublish.reports[0].max_memory_mb | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].feature_table_write_units | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].parity.scored_accounts_matched | int }} of {{ deployed_runs.daily_runs[as_of=2022-09-06].parity.accounts | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-06].parity.max_abs_probability_diff }} |
+| 9 Sep | {{ deployed_runs.daily_runs[as_of=2022-09-09].output.feature_items | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].wall_s }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].steps.BuildSnapshot.reports[0].billed_ms | int }} / {{ deployed_runs.daily_runs[as_of=2022-09-09].steps.ScoreAndPublish.reports[0].billed_ms | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].steps.BuildSnapshot.reports[0].max_memory_mb | int }} / {{ deployed_runs.daily_runs[as_of=2022-09-09].steps.ScoreAndPublish.reports[0].max_memory_mb | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].feature_table_write_units | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].parity.scored_accounts_matched | int }} of {{ deployed_runs.daily_runs[as_of=2022-09-09].parity.accounts | int }} | {{ deployed_runs.daily_runs[as_of=2022-09-09].parity.max_abs_probability_diff }} |
+
+**Drift job** on AWS, {{ deployed_runs.drift.current_day }} against {{ deployed_runs.drift.reference_day }}: score PSI
+{{ deployed_runs.drift.score.psi | f4 }} and KS {{ deployed_runs.drift.score.ks | f4 }}, the same values as the laptop's report for that day (section 14).
+
+**Kill switch**, tested on purpose on {{ kill_switch_test.tested_at }}: every function's concurrency reached zero
+{{ kill_switch_test.after_kill.seconds_until_all_throttled }} s after the test published a message to the kill-switch topic, and the score API answered
+{{ kill_switch_test.after_kill.score_status | int }} instead of {{ kill_switch_test.before.score_status | int }}. Restoring took {{ kill_switch_test.after_restore.seconds_until_restored }} s and the API answered
+{{ kill_switch_test.after_restore.score_status | int }} again.
+
+**Cost.** The cost figures are not generated files: they are read from AWS Cost Explorer or
+derived by arithmetic on measured usage and published prices, with every step in
+`docs/cost.md`.
+
+| Measure | Value | Status |
+|---|---:|---|
+| AWS cost from 2026-11-27 to 2026-12-08, before credits | US$0.44, of which DynamoDB US$0.41 | Measured (Cost Explorer) |
+| Daily batch run, 6 / 9 September | US$0.23 / US$0.21, about 94% of it DynamoDB writes | Derived from measured usage |
+| 1,000 warm scores | about US$0.0014 | Derived from measured durations |
+| Copilot model cost per case, upper bound | US$0.0048 | Derived from the token budget |
+| Cost per copilot case | — | Not measured yet (section 13) |
+
+## 16. Limitations of this evaluation
 
 - Three hold-out days and ten days of data in total: nothing here describes behaviour over weeks.
 - One random seed per model; the bootstrap covers sampling of accounts, not training randomness.
@@ -338,3 +387,6 @@ an artefact of the data window.
   later folds slightly under-tuned.
 - The copilot evaluation covers one dataset (HI-Small) and, so far, only the template baseline.
 - Account age is measured from the start of the data, not from account opening (section 14).
+- The deployed system was exercised for two days on one dataset: five cold starts and 200 warm
+  requests per memory size, two daily runs and one drift run. It says nothing about sustained
+  load, concurrency above the reserved limits or behaviour over weeks.
