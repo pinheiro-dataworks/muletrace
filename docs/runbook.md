@@ -187,8 +187,15 @@ deployment role any new billable resource.
 make teardown        # or the deploy workflow with action: destroy
 ```
 
-The data bucket empties itself on deletion. Two days later, check Cost Explorer for any
-remaining spend, and delete the CDK bootstrap stack and the OIDC role if the project is archived.
+The data bucket empties itself on deletion, and the training stack deletes the registered model
+packages before the model registry (SageMaker refuses to delete a group that still holds
+packages). The registered artefact is the one in `artifacts/models/` and the GitHub release.
+
+What stays: the CDK bootstrap stack, whose S3 bucket and ECR repository keep every asset and
+image ever deployed (billed as storage), and the GitHub OIDC stack. Both are needed to deploy
+again from the workflow. To archive at no recurring cost, empty the bucket and delete the
+repository's images (`cdk deploy` uploads them again), or delete both stacks. Two days later,
+check Cost Explorer for any remaining spend.
 
 ## 7. Publish to Hugging Face
 
