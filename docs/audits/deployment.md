@@ -70,8 +70,12 @@ Each was found by deploying or exercising the system, not by the test suite.
 - **Tear-down.** Done on 2026-12-31 (UTC) after the fix above. What is left in the account: the
   CDK bootstrap stack (its S3 asset bucket, 23 objects and 747,027 bytes, and its ECR repository,
   nine images and 2.53 GB), the GitHub OIDC stack, one 1,295-byte log group of the storage
-  stack's auto-delete function, and a SageMaker lineage context. Cost Explorer is checked two days
-  after the tear-down.
+  stack's auto-delete function, and a SageMaker lineage context. On 2026-12-31 the bucket's 23
+  object versions, the repository's nine images and the log group were deleted, leaving the two
+  stacks empty of billable storage. The tear-down also removed the budget, which lived in the cost
+  guards stack, so a US$1 monthly budget on usage before credits (`muletrace-archive-guard`, e-mail
+  alerts at 50% of actual spend and 100% of forecast) now watches the account; it read US$0.558
+  for December when it was created. Cost Explorer is checked two days after the tear-down.
 
 ## 5. Final checklist (build guide, section 9), updated
 
