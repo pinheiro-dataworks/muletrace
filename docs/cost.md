@@ -109,12 +109,13 @@ the vectors that changed since the previous day would be the first saving to mea
 | Measure | Value | Status |
 |---|---:|---|
 | Template baseline | US$0 | **Measured**: no model call |
-| Single-call and multi-agent copilots | — | **Not measured yet**: Bedrock was not available to this project |
+| Single-call and multi-agent copilots | — | **Not measured yet**: the AWS account refuses Bedrock model invocations (evaluation report, section 13) |
 | Upper bound on model cost, multi-agent copilot on Nova Lite | US$0.0048 | **Derived**: a case stops at 20,000 tokens (`configs/copilot.yaml`); the bound assumes all of them were output tokens, the dearer kind |
 | Release gate | US$0.01 per case on average | `configs/eval_thresholds.yaml` |
 
 Guardrail charges come on top of the model cost and scale with the characters each policy
-evaluates (section 2). They are measured with the first Bedrock evaluation run.
+evaluates (section 2). The evaluation prices the units the guardrail trace reports
+(`guardrail_prices` in `configs/copilot.yaml`) once Bedrock accepts invocations.
 
 ## 5. Archived cost
 

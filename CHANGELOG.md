@@ -39,6 +39,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The evaluation report, README, cost report and deployment audit say why the language-model
+  copilots are not measured: Bedrock refuses every invocation on the account (Error 002), the
+  use-case form did not change it, and an AWS Support case is open.
 - The README and the demo notes link the live case explorer on GitHub Pages.
 - The Pix layer is published on Hugging Face as `PinheiroDataworks/muletrace-pix-layer`, and the
   case explorer is mirrored as the static Space `PinheiroDataworks/muletrace-case-explorer`; the

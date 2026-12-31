@@ -49,7 +49,8 @@ HI-Small temporal hold-out (7 to 9 September 2022), **20 alerts per 10,000 score
   3.1% of the simulated illicit inflow, which is why the tracer exists.
 - The deterministic fact checker rejected every perturbed draft in the copilot evaluation, and no
   unsupported claim reached the analyst. **The language-model copilots have not been evaluated
-  yet**: Bedrock access is pending, so only the model-free baseline is measured.
+  yet**: the AWS account refuses Bedrock model invocations, so only the model-free baseline is
+  measured.
 
 ## 1. The problem in numbers
 
@@ -192,8 +193,9 @@ see tool results, so the checker, not the guardrail, is the gate
 
 **What failed or is missing:** the template's typology accuracy is low (one account's flow shape
 rarely identifies a typology); the single-call and multi-agent copilots, their cost, latency and
-injection resistance, and the LLM judge are **not measured yet** (Bedrock access and human labels
-are owner actions). The harness, gold set, adversarial suite and release gate are ready
+injection resistance, and the LLM judge are **not measured yet**: the AWS account refuses every
+Bedrock model invocation, and an AWS Support case is open (evaluation report, section 13); the
+judge also needs human labels. The harness, gold set, adversarial suite and release gate are ready
 (`.github/workflows/evals.yml`).
 
 ## 8. Production: deploy, monitor, retrain, roll back, tear down
@@ -262,7 +264,7 @@ published number drifts from its source, and a commit-message check on authorshi
 - Synthetic data, ten days, one seed per model; no fairness analysis is possible on AMLworld.
 - Account age is measured from the start of the data; a real system must use the opening date.
 - The copilot's language-model results are not measured yet: the AWS account refuses Bedrock
-  model invocations.
+  model invocations, and an AWS Support case is open.
 - Risks and controls: [docs/threat_model.md](docs/threat_model.md).
 
 With two more weeks: run the Bedrock evaluation and calibrate the judge with human labels;
