@@ -11,6 +11,28 @@ tags:
   - pix
 size_categories:
   - 1M<n<10M
+configs:
+  - config_name: HI-Small-pix-transfers
+    data_files: HI-Small/pix_transfers.parquet
+    default: true
+  - config_name: HI-Small-pix-keys
+    data_files: HI-Small/pix_keys.parquet
+  - config_name: HI-Small-pix-dict-markings
+    data_files: HI-Small/pix_dict_markings.parquet
+  - config_name: HI-Small-pix-disputes
+    data_files: HI-Small/pix_disputes.parquet
+  - config_name: HI-Small-account-map
+    data_files: HI-Small/account_map.parquet
+  - config_name: LI-Small-pix-transfers
+    data_files: LI-Small/pix_transfers.parquet
+  - config_name: LI-Small-pix-keys
+    data_files: LI-Small/pix_keys.parquet
+  - config_name: LI-Small-pix-dict-markings
+    data_files: LI-Small/pix_dict_markings.parquet
+  - config_name: LI-Small-pix-disputes
+    data_files: LI-Small/pix_disputes.parquet
+  - config_name: LI-Small-account-map
+    data_files: LI-Small/account_map.parquet
 ---
 
 # MuleTrace Pix layer for IBM AMLworld (synthetic)
@@ -28,7 +50,7 @@ Sharing, Version 1.0, the licence of AMLworld itself.
 
 It was built for [MuleTrace](https://github.com/pinheiro-dataworks/muletrace) by Renan Pinheiro
 with simulator version {{ pix_layer_calibration.HI-Small.simulator_version }} and seed
-{{ pix_layer_calibration.HI-Small.seed | int }}. It is not affiliated with, endorsed by or
+{{ pix_layer_calibration.HI-Small.seed }}. It is not affiliated with, endorsed by or
 calibrated with any data from Banco Central do Brasil beyond the public aggregates listed below,
 and it is not an official Pix or MED artefact.
 
