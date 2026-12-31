@@ -51,8 +51,10 @@ Each was found by deploying or exercising the system, not by the test suite.
 ## 4. Open items
 
 - **Bedrock.** The account refuses every model invocation ("Access to Bedrock models is not
-  allowed for this account"), although the models are listed as available. The language-model
-  copilots, their cost per case and the judge stay unmeasured until AWS lifts it.
+  allowed for this account"), although the models are listed as available. Submitting the
+  Bedrock use-case form on 2026-12-26 did not change it; an AWS Support case was opened on
+  2026-12-30. The language-model copilots, their cost per case and the judge stay unmeasured
+  until AWS lifts it.
 - **SageMaker Spot training.** The quota is 0 and the increase request was closed without a
   change. The deployed model was trained on the laptop and registered with
   `--register-local`, and its package says so.

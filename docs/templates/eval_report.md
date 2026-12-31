@@ -301,10 +301,15 @@ account). Typology and transaction recall are where a model that reads the whole
 improve.
 
 **Not measured yet.** The single-call and multi-agent copilots on Amazon Bedrock (Nova Lite), their
-cost, latency and token use, and the LLM judge. Bedrock was not available to this project when the
-evaluation was run; the harness, the release gate (`configs/eval_thresholds.yaml`) and the
-workflow (`.github/workflows/evals.yml`) are in place and run them as soon as model access is
-configured. Judge results will only be reported next to their agreement with human labels
+cost, latency and token use, and the LLM judge. Amazon Bedrock refuses every model invocation on
+this project's AWS account with "Error 002: Access to Bedrock models is not allowed for this
+account": Nova Micro and Nova Lite, from the console playground and from the Converse API,
+although the account lists both models as authorised and available and the Bedrock use-case form
+was submitted on 2026-12-26. An AWS Support case opened on 2026-12-30 is unresolved. The harness,
+the release gate (`configs/eval_thresholds.yaml`), the guardrail cost accounting and the workflow
+(`.github/workflows/evals.yml`) are in place; if access is granted, `make deploy` restores the
+stacks, the new guardrail ID goes into the `BEDROCK_GUARDRAIL_ID` variable, and the evaluation
+runs without code changes. Judge results will only be reported next to their agreement with human labels
 (`evals/judge_calibration/README.md`), which do not exist yet. No number for these is given here
 because none has been measured.
 
