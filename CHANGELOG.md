@@ -36,6 +36,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The README and the demo notes link the live case explorer on GitHub Pages.
+- The Pix layer is published on Hugging Face as `PinheiroDataworks/muletrace-pix-layer`, and the
+  case explorer is mirrored as the static Space `PinheiroDataworks/muletrace-case-explorer`; the
+  README, data card and demo notes link them, and the runbook lists the upload steps.
 - The `deploy` workflow targets one environment: it waits for approval on `production` and
   deploys every stack once, instead of deploying the same stacks to `dev` and then again to
   `production` in the same account. The OIDC deployment role trusts only `production`, and the
@@ -53,6 +56,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Pix-layer dataset card prints the simulator seed without thousands separators and
+  declares one Hugging Face viewer config per table.
 - The monthly budget counts usage before credits. Net of credits, it read US$0.0 on the AWS Free
   plan while the sign-up credits paid for the deployment, so its alerts, the kill switch and the
   US$20 deny action could not fire until the credits ran out.

@@ -189,3 +189,21 @@ make teardown        # or the deploy workflow with action: destroy
 
 The data bucket empties itself on deletion. Two days later, check Cost Explorer for any
 remaining spend, and delete the CDK bootstrap stack and the OIDC role if the project is archived.
+
+## 7. Publish to Hugging Face
+
+The Pix layer and the case explorer have public copies on Hugging Face, under the
+`PinheiroDataworks` account. To publish a new version, sign in once with `hf auth login`, then:
+
+```bash
+uv run muletrace data export-pix-layer   # rebuilds artifacts/publish/pix-layer with its card
+uvx --from huggingface_hub hf upload PinheiroDataworks/muletrace-pix-layer \
+    artifacts/publish/pix-layer . --repo-type dataset --commit-message "<what changed>"
+```
+
+The dataset card is `docs/pix_layer_dataset_card.md`, so edit its template and run
+`uv run muletrace docs render` before exporting. The Space
+`PinheiroDataworks/muletrace-case-explorer` is a static Space: `index.html`, `app.js`,
+`style.css` and `cases.json` from `demo/`, `LICENSE` (Apache-2.0), the CDLA-Sharing-1.0 text as
+`LICENSE-DATA`, and a `README.md` whose front matter sets `sdk: static`. After
+`muletrace demo build` changes the cases, upload the four demo files with `--repo-type space`.
