@@ -21,6 +21,8 @@ validation honest about time and labels, measure everything that is published, a
 what did not work.
 
 [Case explorer (live demo)](https://pinheiro-dataworks.github.io/muletrace/) ·
+[Hugging Face mirror](https://huggingface.co/spaces/PinheiroDataworks/muletrace-case-explorer) ·
+[Pix-layer dataset](https://huggingface.co/datasets/PinheiroDataworks/muletrace-pix-layer) ·
 [Evaluation report](docs/eval_report.md) ·
 [Model card](docs/model_card.md) ·
 [Business case](docs/business_case.md) ·
@@ -122,8 +124,8 @@ Decisions and their reasons: [ADR-002](docs/adr/002-region-and-services.md) (ser
   and pinned by SHA-256.
 - **The Pix layer** is this project's simulator: instant-transfer re-labelling in reals, Pix keys,
   DICT-style markings, MED-style disputes and free-text descriptions, calibrated only to public
-  BCB aggregates. Its dataset card is ready for publication under CDLA-Sharing-1.0
-  ([card](docs/pix_layer_dataset_card.md)).
+  BCB aggregates. It is published on Hugging Face under CDLA-Sharing-1.0 as
+  [PinheiroDataworks/muletrace-pix-layer](https://huggingface.co/datasets/PinheiroDataworks/muletrace-pix-layer) ([card](docs/pix_layer_dataset_card.md)).
 - Limitations: synthetic laundering follows known rules; ten days of data; AMLworld amounts are
   far larger than Brazilian scam transfers, so every monetary figure is synthetic.
   [Data card](docs/data_card.md).
