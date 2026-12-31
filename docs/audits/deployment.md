@@ -47,6 +47,13 @@ Each was found by deploying or exercising the system, not by the test suite.
   session. The `dev` group adds it.
 - **Development dependency advisories.** `pip-audit` began to report 30 advisories against
   `filelock` 4.2.9, a development dependency. It moved to 4.4.0.
+- **Destroy stopped at the model registry.** The first tear-down (deploy workflow run
+  52878806917, 2026-12-31 UTC) failed on `MuleTrace-Training`: SageMaker refuses to delete a
+  model package group that still holds packages, and `muletrace-mule-risk/1` was registered.
+  The package was backed up, found identical to the laptop's model, and deleted by hand; the
+  second run (52879547783) destroyed all seven stacks. The training stack now has a custom
+  resource that deletes the group's packages before the group, with tests; it has not run on AWS
+  yet.
 
 ## 4. Open items
 
@@ -60,8 +67,15 @@ Each was found by deploying or exercising the system, not by the test suite.
   `--register-local`, and its package says so.
 - **Schedules.** The daily run and the weekly drift job are disabled, so the account incurs no
   recurring compute. They were run on demand for the measurements.
-- **Tear-down.** It is not tested yet. It is the last step: destroy, then check Cost Explorer two
-  days later.
+- **Tear-down.** Done on 2026-12-31 (UTC) after the fix above. What is left in the account: the
+  CDK bootstrap stack (its S3 asset bucket, 23 objects and 747,027 bytes, and its ECR repository,
+  nine images and 2.53 GB), the GitHub OIDC stack, one 1,295-byte log group of the storage
+  stack's auto-delete function, and a SageMaker lineage context. On 2026-12-31 the bucket's 23
+  object versions, the repository's nine images and the log group were deleted, leaving the two
+  stacks empty of billable storage. The tear-down also removed the budget, which lived in the cost
+  guards stack, so a US$1 monthly budget on usage before credits (`muletrace-archive-guard`, e-mail
+  alerts at 50% of actual spend and 100% of forecast) now watches the account; it read US$0.558
+  for December when it was created. Cost Explorer is checked two days after the tear-down.
 
 ## 5. Final checklist (build guide, section 9), updated
 
@@ -69,7 +83,7 @@ Each was found by deploying or exercising the system, not by the test suite.
 |---|---|
 | Copilot hallucination rate measured before and after the checker | **Partly**: template baseline only; Bedrock refuses invocations |
 | Performance and cost measured, not estimated | **Mostly**: deployed latency, runs, kill switch and cost to date are measured. Per-unit costs are derived from measured usage. The copilot's cost is not measured |
-| Deploy and destroy both work from a clean clone | **Deploy verified** from the workflow; destroy not yet |
+| Deploy and destroy both work from a clean clone | **Deploy verified** from the workflow; **destroy verified** after one manual step, which the training stack now automates |
 | Every public number traceable to `eval_report.md` | Done: the deployed measurements are in section 15. Its cost figures are not generated files, and `docs/cost.md` shows each step |
 
 The other items are unchanged from the [week 5 audit](week-5.md).

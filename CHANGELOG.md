@@ -63,6 +63,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Destroying the training stack no longer stops at the model registry: SageMaker refuses to
+  delete a model package group that still holds packages, so a custom resource now deletes the
+  group's packages before CloudFormation deletes the group.
 - The Pix-layer dataset card prints the simulator seed without thousands separators and
   declares one Hugging Face viewer config per table.
 - The monthly budget counts usage before credits. Net of credits, it read US$0.0 on the AWS Free

@@ -72,6 +72,30 @@ def test_approval_triggers_promotion(stacks: dict[str, object]) -> None:
     template.resource_count_is("AWS::SageMaker::ModelPackageGroup", 1)
 
 
+def test_registry_is_emptied_before_the_group_is_deleted(stacks: dict[str, object]) -> None:
+    # SageMaker refuses to delete a group that still holds packages: the first destroy stopped
+    # there.
+    template = Template.from_stack(stacks["MuleTrace-Training"])
+    (group_id,) = template.find_resources("AWS::SageMaker::ModelPackageGroup")
+    custom = template.find_resources("AWS::CloudFormation::CustomResource")
+    (resource,) = custom.values()
+    assert group_id in resource["DependsOn"]
+    assert resource["Properties"]["ModelPackageGroupName"] == "muletrace-mule-risk"
+    template.has_resource_properties(
+        "AWS::Lambda::Function", {"Handler": "muletrace.ops.empty_registry.handler"}
+    )
+    template.has_resource_properties(
+        "AWS::IAM::Policy",
+        {
+            "PolicyDocument": {
+                "Statement": Match.array_with(
+                    [Match.object_like({"Action": "sagemaker:DeleteModelPackage"})]
+                )
+            }
+        },
+    )
+
+
 def test_cost_guards(stacks: dict[str, object]) -> None:
     template = Template.from_stack(stacks["MuleTrace-CostGuards"])
     template.has_resource_properties(
