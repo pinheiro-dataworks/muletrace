@@ -11,7 +11,8 @@ Two rates matter most and are kept apart on purpose:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -120,16 +121,26 @@ def _draft_counts(outcomes: Sequence[CaseOutcome]) -> dict[str, int]:
     }
 
 
-def _usage(outcomes: Sequence[CaseOutcome]) -> dict[str, Any]:
+def _usage(outcomes: Sequence[CaseOutcome], priced: Collection[str]) -> dict[str, Any]:
     usages = [o.run.usage for o in outcomes]
+    units: Counter[str] = Counter()
+    for usage in usages:
+        units.update(usage.guardrail_units)
     return {
-        "cost_per_case_usd_mean": _mean([u.cost_usd for u in usages], 6),
+        "cost_per_case_usd_mean": _mean([u.total_cost_usd for u in usages], 6),
+        "model_cost_per_case_usd_mean": _mean([u.cost_usd for u in usages], 6),
+        "guardrail_cost_per_case_usd_mean": _mean([u.guardrail_cost_usd for u in usages], 6),
         "latency_seconds_p95": _p95([u.latency_ms / 1000 for u in usages]),
         "tokens_per_case_mean": _mean([float(u.total_tokens) for u in usages], 1),
+        "guardrail_text_units": dict(sorted(units.items())),
+        # Units the configuration has no price for: their cost is not in the figures above.
+        "guardrail_units_unpriced": sorted(name for name in units if name not in priced),
     }
 
 
-def summarise(outcomes: Sequence[CaseOutcome]) -> dict[str, Any]:
+def summarise(
+    outcomes: Sequence[CaseOutcome], priced_guardrail_units: Collection[str] = ()
+) -> dict[str, Any]:
     """Every copilot metric for one provider."""
     counts = _claim_counts(outcomes)
     drafted = [(o, o.run.case_file) for o in outcomes if o.run.case_file is not None]
@@ -142,6 +153,6 @@ def summarise(outcomes: Sequence[CaseOutcome]) -> dict[str, Any]:
         "typology_accuracy": _typology_accuracy(drafted),
         "action_agreement": _action_agreement(drafted),
         "completeness": _ratio(sum(1 for o in outcomes if _complete(o)), len(outcomes)),
-        **_usage(outcomes),
+        **_usage(outcomes, priced_guardrail_units),
         "errors": sorted({o.run.error for o in outcomes if o.run.error}),
     }
